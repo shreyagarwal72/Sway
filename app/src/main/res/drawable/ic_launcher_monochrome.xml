@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Habit Orbit Ring (monochrome Material You themed icon) -->
+    <path
+        android:pathData="M54,32a22,22 0 1,0 0.01,0z"
+        android:strokeWidth="10"
+        android:strokeColor="#000000"
+        android:fillColor="#00000000" />
+    <!-- Moving milestone dot -->
+    <path
+        android:pathData="M71,36m-7,0a7,7 0 1,0 14,0a7,7 0 1,0 -14,0"
+        android:fillColor="#000000" />
+</vector>
