@@ -70,6 +70,7 @@ import dev.vanshu.sway.ui.components.SwayExpressiveHeader
 import dev.vanshu.sway.ui.components.SwayFloatingNavBar
 import dev.vanshu.sway.ui.components.SwayNavDestination
 import dev.vanshu.sway.ui.components.SwaySpectraSlider
+import dev.vanshu.sway.ui.components.SwayTogglePill
 import dev.vanshu.sway.ui.theme.SwayTheme
 import dev.vanshu.sway.ui.theme.fontPresetLabel
 
@@ -121,7 +122,30 @@ private fun SwayApp(store: SwayStore) {
                     3 -> "Calendar" to "Today's schedule"
                     else -> "Settings" to "M3E · ${fontPresetLabel(s.fontPresetIndex)}"
                 }
-                SwayExpressiveHeader(title = title, subtitle = subtitle)
+                SwayExpressiveHeader(
+                    title = title,
+                    subtitle = subtitle,
+                    trailing = {
+                        val badgeText = when (tab) {
+                            0 -> "${store.tasks.count { it.completed }}/${store.tasks.size}"
+                            1 -> "${store.habits.count { it.isDone }}/${store.habits.size}"
+                            2 -> "${store.notes.count { it.pinned }} pin"
+                            else -> "v0.1"
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                        ) {
+                            Text(
+                                text = badgeText,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    },
+                )
             },
             bottomBar = {
                 SwayFloatingNavBar(
@@ -340,11 +364,20 @@ private fun HabitsTab(store: SwayStore) {
 
 @Composable
 private fun NotesTab(store: SwayStore) {
-    val sorted = store.notes.sortedByDescending { it.pinned }
+    var pinnedOnly by remember { mutableStateOf(false) }
+    val sorted = store.notes
+        .filter { !pinnedOnly || it.pinned }
+        .sortedByDescending { it.pinned }
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SwayTogglePill(label = "All", checked = !pinnedOnly, onCheckedChange = { pinnedOnly = false })
+                SwayTogglePill(label = "Pinned", checked = pinnedOnly, onCheckedChange = { pinnedOnly = true })
+            }
+        }
         itemsIndexed(sorted, key = { _, n -> n.id }) { _, note ->
             SwayContainmentCard {
                 Row(
