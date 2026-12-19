@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.vanshu.sway.ui.theme
 
@@ -202,7 +203,7 @@ fun ExpressiveIconButton(
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.90f else 1f,
-        animationSpec = PetalSpring.quick(),
+        animationSpec = SwaySpring.quick(),
         label = "expressiveIconScale",
     )
     val shape = expressiveIconShape(preset ?: PetalShapeState.preset)
@@ -241,3 +242,9 @@ fun petalGroupShape(position: PetalGroupPosition): CornerBasedShape = when (posi
 
 @Composable
 fun rememberPetalGroupShape(position: PetalGroupPosition): CornerBasedShape = petalGroupShape(position)
+
+internal object SwaySpring {
+    val Snappy = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.72f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)
+    val Bouncy = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.58f, stiffness = androidx.compose.animation.core.Spring.StiffnessLow)
+    val Smooth = androidx.compose.animation.core.spring<Float>(dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)
+}
