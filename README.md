@@ -1,0 +1,20 @@
+# Sway (`dev.vanshu.sway`)
+
+**Offline-first tasks, habits, notes & calendar** built from scratch in Kotlin + Jetpack Compose with Material 3 Expressive (`m3e-ui-kit`).
+
+## Open-Core Model & Licensing
+
+- **Core app (this repository):** Open source under the [MIT License](LICENSE).
+- **Sway Pro add-on (future):** Optional proprietary module providing unlimited habits, detailed analytics, home-screen widgets, recurring reminders, full M3E variable font presets, and encrypted cloud sync.
+
+## Features (v0.1.0)
+
+- **Tasks** — priorities, due labels, segmented filter bar (`All` / `Open` / `Done`), add/complete/delete
+- **Habits** — boolean toggles & numeric progress sliders with streak badges
+- **Notes** — quick capture, pin to top, delete
+- **Calendar** — day selector strip & agenda overview
+- **Settings** — live **Google Sans Flex** variable font presets (`Expressive`, `Neo`, `Impact`, `Airy`), solid M3E icons toggle, expressive header toggle, bloom surfaces, and dynamic Material You colors
+
+## Downloads
+
+Release APKs are built automatically by GitHub Actions on every push to `main` and published to Releases on `v*` tags.
