@@ -244,7 +244,8 @@ fun petalGroupShape(position: PetalGroupPosition): CornerBasedShape = when (posi
 fun rememberPetalGroupShape(position: PetalGroupPosition): CornerBasedShape = petalGroupShape(position)
 
 internal object SwaySpring {
-    val Snappy = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.72f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)
+    val quick = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.72f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)
+    val Snappy = quick
     val Bouncy = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.58f, stiffness = androidx.compose.animation.core.Spring.StiffnessLow)
     val Smooth = androidx.compose.animation.core.spring<Float>(dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)
 }
