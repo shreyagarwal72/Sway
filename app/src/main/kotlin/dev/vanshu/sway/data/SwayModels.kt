@@ -25,6 +25,8 @@ data class SwayHabit(
     val target: Int = 1,
     val progress: Int = 0,
     val streakDays: Int = 0,
+    /** ISO date (yyyy-MM-dd) of the last day this habit was completed. */
+    val lastDoneDate: String = "",
 ) {
     val isNumeric: Boolean get() = target > 1
     val isDone: Boolean get() = progress >= target

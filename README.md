@@ -13,6 +13,8 @@
 - **Habits** — boolean toggles & numeric progress sliders with streak badges
 - **Notes** — quick capture, pin to top, delete
 - **Calendar** — day selector strip & agenda overview
+- **Profile** — avatar (photo, shape, animated level border), banner, bio, XP & levels, titles, 22 tiered achievements with unlock banners, XP history, activity heatmap, top streaks, shareable profile card
+- **Storage** — everything (tasks, habits, notes, settings, profile, XP) now persists on-device
 - **Settings** — live **Google Sans Flex** variable font presets (`Expressive`, `Neo`, `Impact`, `Airy`), solid M3E icons toggle, expressive header toggle, bloom surfaces, and dynamic Material You colors
 
 ## Downloads

@@ -60,6 +60,9 @@ import dev.vanshu.sway.ui.m3e.PredictiveSnapshotStore
 import dev.vanshu.sway.ui.m3e.SwayFloatingNavBar
 import dev.vanshu.sway.ui.m3e.SwayNavBarInset
 import dev.vanshu.sway.ui.m3e.SwayNavTab
+import dev.vanshu.sway.ui.profile.AchievementsScreen
+import dev.vanshu.sway.ui.profile.LevelScreen
+import dev.vanshu.sway.ui.profile.ProfileScreen
 import dev.vanshu.sway.ui.m3e.SwayPredictiveBackContainer
 import dev.vanshu.sway.ui.m3e.SwayPredictiveJunction
 import dev.vanshu.sway.ui.m3e.swayBottomBlur
@@ -81,6 +84,9 @@ object SwayRoutes {
     const val CALENDAR = "calendar"
     const val SETTINGS = "settings"
     const val APPEARANCE = "appearance"
+    const val PROFILE = "profile"
+    const val LEVEL = "level"
+    const val ACHIEVEMENTS = "achievements"
     const val TASK = "task/{id}"
     const val NOTE = "note/{id}"
     const val HABIT = "habit/{id}"
@@ -129,6 +135,9 @@ private fun detailTitleFor(route: String?, store: SwayStore, entry: NavBackStack
         SwayRoutes.NOTE -> store.notes.firstOrNull { it.id == id }?.title ?: "Note"
         SwayRoutes.HABIT -> store.habits.firstOrNull { it.id == id }?.title ?: "Habit"
         SwayRoutes.APPEARANCE -> "Appearance"
+        SwayRoutes.PROFILE -> "Profile"
+        SwayRoutes.LEVEL -> "Level"
+        SwayRoutes.ACHIEVEMENTS -> "Achievements"
         else -> null
     }
 }
@@ -262,6 +271,15 @@ fun SwayApp(
                             PredictiveScreen(navController, entry) {
                                 AppearanceScreen(store, onBack = { navController.popBackStack() })
                             }
+                        }
+                        composable(SwayRoutes.PROFILE) { entry ->
+                            PredictiveScreen(navController, entry) { ProfileScreen(store, navController) }
+                        }
+                        composable(SwayRoutes.LEVEL) { entry ->
+                            PredictiveScreen(navController, entry) { LevelScreen(store, navController) }
+                        }
+                        composable(SwayRoutes.ACHIEVEMENTS) { entry ->
+                            PredictiveScreen(navController, entry) { AchievementsScreen(store, navController) }
                         }
                         composable(
                             SwayRoutes.TASK,

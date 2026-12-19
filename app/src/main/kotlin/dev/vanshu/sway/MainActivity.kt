@@ -11,7 +11,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.AndroidViewModel
+import dev.vanshu.sway.ui.profile.ProfileEventBanner
 import dev.vanshu.sway.data.SwayStore
 import dev.vanshu.sway.ui.m3e.PetalHeaderState
 import dev.vanshu.sway.ui.navigation.SwayApp
@@ -20,9 +26,9 @@ import dev.vanshu.sway.ui.screens.AddNoteDialog
 import dev.vanshu.sway.ui.screens.AddTaskDialog
 import dev.vanshu.sway.ui.theme.SwayTheme
 
-/** Keeps the in-memory store alive across rotation and other configuration changes. */
-class SwayViewModel : ViewModel() {
-    val store = SwayStore()
+/** Keeps the store alive across rotation and other configuration changes; state is persisted to disk. */
+class SwayViewModel(app: Application) : AndroidViewModel(app) {
+    val store = SwayStore(app.getSharedPreferences("sway_state", android.content.Context.MODE_PRIVATE))
 }
 
 class MainActivity : ComponentActivity() {
@@ -32,6 +38,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent { SwayRoot(viewModel.store) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.store.rollover()
     }
 }
 
@@ -52,12 +63,15 @@ private fun SwayRoot(store: SwayStore) {
     ) {
         SideEffect { PetalHeaderState.enabled = s.expressiveHeader }
 
-        SwayApp(
-            store = store,
-            onAddTask = { showAddTask = true },
-            onAddHabit = { showAddHabit = true },
-            onAddNote = { showAddNote = true },
-        )
+        Box(Modifier.fillMaxSize()) {
+            SwayApp(
+                store = store,
+                onAddTask = { showAddTask = true },
+                onAddHabit = { showAddHabit = true },
+                onAddNote = { showAddNote = true },
+            )
+            ProfileEventBanner(store, Modifier.align(Alignment.TopCenter))
+        }
 
         if (showAddTask) {
             AddTaskDialog(

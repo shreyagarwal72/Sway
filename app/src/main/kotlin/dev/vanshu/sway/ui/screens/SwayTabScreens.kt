@@ -1,5 +1,10 @@
 package dev.vanshu.sway.ui.screens
 
+import dev.vanshu.sway.data.formatXp
+import dev.vanshu.sway.data.resolveTitle
+import dev.vanshu.sway.ui.profile.ProfileAvatar
+import dev.vanshu.sway.ui.profile.avatarShapeById
+import dev.vanshu.sway.ui.profile.borderById
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -332,7 +337,39 @@ fun SettingsScreen(store: SwayStore, nav: NavHostController) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             item {
-                SwayContainmentCard(Modifier.petalAppear(), isFirst = true, isLast = false) {
+                SwayContainmentCard(
+                    modifier = Modifier.swayContainer("profile", isPage = false).petalAppear(),
+                    isFirst = true,
+                    isLast = false,
+                    onClick = { nav.navigate(SwayRoutes.PROFILE) },
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        val level = store.level
+                        ProfileAvatar(
+                            imagePath = store.profile.avatarPath,
+                            initial = store.profile.displayName,
+                            shape = avatarShapeById(store.profile.shapeId, level).shape,
+                            border = borderById(store.profile.borderId)?.takeIf { it.level <= level },
+                            size = 64.dp,
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(store.profile.displayName, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Level $level · ${formatXp(store.xpTotal)} XP",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        ProBadge(resolveTitle(store.profile.titleId, level).name)
+                    }
+                }
+            }
+            item {
+                SwayContainmentCard(Modifier.petalAppear(), isFirst = false, isLast = false) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
