@@ -67,6 +67,7 @@ import dev.vanshu.sway.ui.components.SwayContainmentCard
 import dev.vanshu.sway.ui.components.SwayExpressiveHeader
 import dev.vanshu.sway.ui.components.SwayFloatingNavBar
 import dev.vanshu.sway.ui.components.SwayNavDestination
+import dev.vanshu.sway.ui.components.SwaySpectraSlider
 import dev.vanshu.sway.ui.theme.SwayTheme
 import dev.vanshu.sway.ui.theme.fontPresetLabel
 
@@ -303,7 +304,7 @@ private fun HabitsTab(store: SwayStore) {
                     }
                 }
                 if (habit.isNumeric) {
-                    Slider(
+                    SwaySpectraSlider(
                         value = habit.progress.toFloat(),
                         onValueChange = { store.updateHabitProgress(habit.id, it.toInt()) },
                         valueRange = 0f..habit.target.toFloat(),
