@@ -47,6 +47,45 @@ class SwayStore {
         tasks.removeAll { it.id == id }
     }
 
+    fun updateTask(id: Long, title: String, priority: TaskPriority, dueLabel: String) {
+        val idx = tasks.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        tasks[idx] = tasks[idx].copy(
+            title = title.trim().ifEmpty { tasks[idx].title },
+            priority = priority,
+            dueLabel = dueLabel.trim().ifEmpty { tasks[idx].dueLabel },
+        )
+    }
+
+    fun addHabit(title: String, unit: String, target: Int) {
+        val clean = title.trim()
+        if (clean.isEmpty()) return
+        habits.add(SwayHabit(nextId++, clean, unit.trim(), target.coerceAtLeast(1)))
+    }
+
+    fun updateHabit(id: Long, title: String, unit: String, target: Int) {
+        val idx = habits.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        val h = habits[idx]
+        val newTarget = target.coerceAtLeast(1)
+        habits[idx] = h.copy(
+            title = title.trim().ifEmpty { h.title },
+            unit = unit.trim(),
+            target = newTarget,
+            progress = h.progress.coerceAtMost(newTarget),
+        )
+    }
+
+    fun deleteHabit(id: Long) {
+        habits.removeAll { it.id == id }
+    }
+
+    fun updateNote(id: Long, title: String, body: String) {
+        val idx = notes.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        notes[idx] = notes[idx].copy(title = title.trim().ifEmpty { "Untitled" }, body = body)
+    }
+
     fun updateHabitProgress(id: Long, progress: Int) {
         val idx = habits.indexOfFirst { it.id == id }
         if (idx >= 0) {

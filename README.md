@@ -18,3 +18,15 @@
 ## Downloads
 
 Release APKs are built automatically by GitHub Actions on every push to `main` and published to Releases on `v*` tags.
+
+## UI
+
+Sway uses the Spectra M3E component set, ported into `ui/m3e`:
+
+- `SwayFloatingNavBar` — floating toolbar with liquid pill, per-tab icon effects, quick-action FAB, and a fold into back button + title on detail pages.
+- `ExpressiveHeader` — expressive header with back slot, animated title and shared header transition.
+- `SwayNavHost` flow (`ui/navigation`) — tab slide transitions, shared-axis forward/back, container transforms from cards into detail pages.
+- `SwayPredictiveBackContainer` — predictive back with blurred underlay snapshot, release velocity and navbar fold.
+- `PetalSwitch`, `PetalSlider`, `ExpressiveButtonGroup`, `PetalButton` — Spectra toggles, sliders and buttons.
+- `PetalSpring` / `PetalMotion` — motion tokens backed by `MotionScheme.expressive()`, with an animation speed setting and reduce-motion support.
+

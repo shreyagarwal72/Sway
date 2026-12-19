@@ -46,4 +46,8 @@ data class SwaySettings(
     val bloomEnabled: Boolean = false,
     val dynamicColor: Boolean = true,
     val fontPresetIndex: Int = 0, // 0=Expressive, 1=Neo, 2=Impact, 3=Airy
+    val amoled: Boolean = false,
+    val navbarLabels: Boolean = false,
+    /** Animation speed multiplier: 0.5 = twice as fast, 1 = default, 2 = twice as slow. */
+    val animationSpeed: Float = 1f,
 )

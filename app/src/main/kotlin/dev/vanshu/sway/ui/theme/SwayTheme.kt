@@ -30,6 +30,8 @@ import dev.vanshu.sway.R
 val LocalSolidIcons = compositionLocalOf { true }
 val LocalExpressiveHeader = compositionLocalOf { true }
 val LocalBloomEnabled = compositionLocalOf { false }
+val LocalAmoledEnabled = compositionLocalOf { false }
+val LocalLegacySliderUi = compositionLocalOf { false }
 
 private val PresetLabels = listOf("Expressive", "Neo", "Impact", "Airy")
 
@@ -84,22 +86,31 @@ fun SwayTheme(
     solidIcons: Boolean = true,
     expressiveHeader: Boolean = true,
     bloomEnabled: Boolean = false,
+    amoled: Boolean = false,
     fontPresetIndex: Int = 0,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val scheme = when {
+    val baseScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         darkTheme -> darkColorScheme()
         else -> lightColorScheme()
     }
+    val useAmoled = amoled && darkTheme
+    val scheme = if (useAmoled) {
+        baseScheme.copy(
+            background = androidx.compose.ui.graphics.Color.Black,
+            surface = androidx.compose.ui.graphics.Color.Black,
+        )
+    } else baseScheme
     val typography = remember(fontPresetIndex) { buildSwayTypography(fontPresetIndex) }
 
     CompositionLocalProvider(
         LocalSolidIcons provides solidIcons,
         LocalExpressiveHeader provides expressiveHeader,
         LocalBloomEnabled provides bloomEnabled,
+        LocalAmoledEnabled provides useAmoled,
     ) {
         MaterialExpressiveTheme(
             colorScheme = scheme,
