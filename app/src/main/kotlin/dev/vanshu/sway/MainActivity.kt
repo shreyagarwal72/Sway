@@ -60,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import dev.vanshu.sway.data.FreeTierGate
 import dev.vanshu.sway.data.SwayStore
 import dev.vanshu.sway.data.TaskPriority
 import dev.vanshu.sway.ui.components.SwayContainmentCard
@@ -239,10 +240,40 @@ private fun TasksTab(store: SwayStore) {
 
 @Composable
 private fun HabitsTab(store: SwayStore) {
+    val gate = FreeTierGate
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        item {
+            SwayContainmentCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("30-Day Rhythm", style = MaterialTheme.typography.titleMedium)
+                    ProBadge("Pro")
+                }
+                Text(
+                    "Unlock full habit heatmaps, completion rings, and weekly trend charts.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                LinearProgressIndicator(
+                    progress = { 0.72f },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+        if (!gate.canAddHabit(store.habits.size)) {
+            item {
+                SwayContainmentCard {
+                    Text("You're on a roll! (${store.habits.size}/${gate.maxFreeHabits} free habits)", style = MaterialTheme.typography.titleMedium)
+                    Text("Upgrade to Sway Pro for unlimited habits and streak freezes.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
         itemsIndexed(store.habits, key = { _, h -> h.id }) { _, habit ->
             SwayContainmentCard {
                 Row(
@@ -384,7 +415,31 @@ private fun SettingsTab(store: SwayStore) {
     ) {
         item {
             SwayContainmentCard(isFirst = true, isLast = false) {
-                Text("Google Sans Flex Preset", style = MaterialTheme.typography.titleMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Founder's Edition", style = MaterialTheme.typography.titleMedium)
+                    ProBadge("v0.x Offer")
+                }
+                Text(
+                    "One-time \$2.99 unlock for early supporters — unlimited habits, widgets, all font presets & encrypted sync.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        item {
+            SwayContainmentCard(isFirst = false, isLast = false) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Google Sans Flex Preset", style = MaterialTheme.typography.titleMedium)
+                    ProBadge("Preview")
+                }
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     presets.forEachIndexed { idx, label ->
                         SegmentedButton(
@@ -401,8 +456,25 @@ private fun SettingsTab(store: SwayStore) {
             SwayContainmentCard(isFirst = false, isLast = false) {
                 SettingToggle("Solid M3E Icons", s.solidIcons) { v -> store.updateSettings { it.copy(solidIcons = v) } }
                 SettingToggle("Expressive Header", s.expressiveHeader) { v -> store.updateSettings { it.copy(expressiveHeader = v) } }
-                SettingToggle("Bloom Surfaces", s.bloomEnabled) { v -> store.updateSettings { it.copy(bloomEnabled = v) } }
+                SettingToggle("Bloom Surfaces (Pro)", s.bloomEnabled) { v -> store.updateSettings { it.copy(bloomEnabled = v) } }
                 SettingToggle("Dynamic Material You", s.dynamicColor) { v -> store.updateSettings { it.copy(dynamicColor = v) } }
+            }
+        }
+        item {
+            SwayContainmentCard(isFirst = false, isLast = false) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Home-Screen Widgets", style = MaterialTheme.typography.titleMedium)
+                    ProBadge("Pro")
+                }
+                Text(
+                    "Pin interactive habit check-off and numeric progress widgets right on your launcher.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         item {
@@ -411,6 +483,22 @@ private fun SettingsTab(store: SwayStore) {
                 Text("100% original offline M3E app · dev.vanshu.sway", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+}
+
+@Composable
+private fun ProBadge(label: String) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onTertiaryContainer,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
