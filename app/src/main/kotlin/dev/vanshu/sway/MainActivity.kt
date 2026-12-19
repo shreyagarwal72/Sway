@@ -72,7 +72,9 @@ import dev.vanshu.sway.data.TaskPriority
 import dev.vanshu.sway.ui.components.SwayContainmentCard
 import dev.vanshu.sway.ui.components.SwayExpressiveHeader
 import dev.vanshu.sway.ui.components.SwayFloatingNavBar
+import dev.vanshu.sway.ui.components.SwayIconBadge
 import dev.vanshu.sway.ui.components.SwayNavDestination
+import dev.vanshu.sway.ui.components.SwaySectionLabel
 import dev.vanshu.sway.ui.components.SwaySpectraSlider
 import dev.vanshu.sway.ui.components.SwayTogglePill
 import dev.vanshu.sway.ui.theme.SwayTheme
@@ -156,17 +158,10 @@ private fun SwayApp(store: SwayStore) {
                     items = navItems,
                     selectedIndex = tab,
                     onSelect = { tab = it },
+                    onFabClick = if (tab == 0 || tab == 2) {
+                        { if (tab == 0) showAddTask = true else showAddNote = true }
+                    } else null,
                 )
-            },
-            floatingActionButton = {
-                if (tab == 0 || tab == 2) {
-                    FloatingActionButton(
-                        onClick = { if (tab == 0) showAddTask = true else showAddNote = true },
-                        shape = CircleShape,
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = "Add")
-                    }
-                }
             },
         ) { innerPadding ->
             Crossfade(

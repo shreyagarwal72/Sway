@@ -3,6 +3,7 @@ package dev.vanshu.sway.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -24,6 +25,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -52,18 +58,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.vanshu.sway.ui.theme.LocalBloomEnabled
 import dev.vanshu.sway.ui.theme.LocalExpressiveHeader
+import dev.vanshu.sway.ui.theme.LocalSolidIcons
 import dev.vanshu.sway.ui.theme.SmoothRoundedShape
 
 private fun Modifier.spectraHeaderDecor(primary: Color, tertiary: Color): Modifier = drawWithCache {
     val brush1 = Brush.radialGradient(
-        colors = listOf(primary.copy(alpha = 0.16f), Color.Transparent),
-        center = Offset(size.width * 0.92f, size.height * 0.12f),
-        radius = size.maxDimension * 0.65f,
+        colors = listOf(primary.copy(alpha = 0.22f), Color.Transparent),
+        center = Offset(size.width * 0.90f, size.height * 0.15f),
+        radius = size.maxDimension * 0.70f,
     )
     val brush2 = Brush.radialGradient(
-        colors = listOf(tertiary.copy(alpha = 0.12f), Color.Transparent),
-        center = Offset(size.width * 0.12f, size.height * 1.05f),
-        radius = size.maxDimension * 0.55f,
+        colors = listOf(tertiary.copy(alpha = 0.16f), Color.Transparent),
+        center = Offset(size.width * 0.10f, size.height * 1.05f),
+        radius = size.maxDimension * 0.60f,
     )
     onDrawBehind {
         drawRect(brush1)
@@ -82,15 +89,15 @@ fun SwayExpressiveHeader(
     val expressive = LocalExpressiveHeader.current
     val isDark = scheme.background.luminance() < 0.5f
     val containerColor = if (expressive) {
-        lerp(scheme.surfaceContainer, scheme.primaryContainer, if (isDark) 0.30f else 0.42f)
+        lerp(scheme.surfaceContainer, scheme.primaryContainer, if (isDark) 0.34f else 0.48f)
     } else {
         scheme.surfaceContainer
     }
     val shape = SmoothRoundedShape(
         topStart = 0.dp,
         topEnd = 0.dp,
-        bottomStart = if (expressive) 36.dp else 28.dp,
-        bottomEnd = if (expressive) 36.dp else 28.dp,
+        bottomStart = if (expressive) 38.dp else 28.dp,
+        bottomEnd = if (expressive) 38.dp else 28.dp,
     )
 
     Surface(
@@ -98,7 +105,7 @@ fun SwayExpressiveHeader(
         shape = shape,
         color = containerColor,
         tonalElevation = 0.dp,
-        shadowElevation = if (expressive) 3.dp else 0.dp,
+        shadowElevation = if (expressive) 4.dp else 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -108,19 +115,19 @@ fun SwayExpressiveHeader(
                     else Modifier
                 )
                 .statusBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 22.dp, vertical = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.ExtraBold,
                     color = scheme.onSurface,
                 )
                 if (!subtitle.isNullOrBlank()) {
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(3.dp))
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
@@ -132,6 +139,48 @@ fun SwayExpressiveHeader(
                 Spacer(Modifier.width(12.dp))
                 trailing()
             }
+        }
+    }
+}
+
+@Composable
+fun SwaySectionLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        fontWeight = FontWeight.Bold,
+        modifier = modifier.padding(start = 12.dp, top = 12.dp, bottom = 6.dp),
+    )
+}
+
+@Composable
+fun SwayIconBadge(
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    useTertiary: Boolean = false,
+) {
+    val solid = LocalSolidIcons.current
+    val scheme = MaterialTheme.colorScheme
+    val bg = when {
+        solid && useTertiary -> scheme.tertiary
+        solid -> scheme.primary
+        useTertiary -> scheme.tertiaryContainer
+        else -> scheme.primaryContainer
+    }
+    val fg = when {
+        solid && useTertiary -> scheme.onTertiary
+        solid -> scheme.onPrimary
+        useTertiary -> scheme.onTertiaryContainer
+        else -> scheme.onPrimaryContainer
+    }
+    Surface(
+        modifier = modifier.size(40.dp),
+        shape = SmoothRoundedShape(14.dp),
+        color = bg,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -155,16 +204,13 @@ fun SwayContainmentCard(
         color = color,
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             content = content,
         )
     }
 }
 
-/**
- * Spectra-style M3E expressive slider: thick capsule track with active gap & vertical pill thumb.
- */
 @Composable
 fun SwaySpectraSlider(
     value: Float,
@@ -181,7 +227,7 @@ fun SwaySpectraSlider(
         label = "thumbW",
     )
     val thumbHeight by animateDpAsState(
-        targetValue = if (dragging) 34.dp else 28.dp,
+        targetValue = if (dragging) 36.dp else 28.dp,
         animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow),
         label = "thumbH",
     )
@@ -191,7 +237,7 @@ fun SwaySpectraSlider(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(38.dp)
+            .height(40.dp)
             .pointerInput(valueRange) {
                 detectTapGestures { offset ->
                     val f = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
@@ -216,9 +262,9 @@ fun SwaySpectraSlider(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(34.dp),
+                .height(36.dp),
         ) {
-            val trackH = 14.dp.toPx()
+            val trackH = 16.dp.toPx()
             val trackY = (size.height - trackH) / 2f
             val thumbW = thumbWidth.toPx()
             val thumbH = thumbHeight.toPx()
@@ -226,7 +272,6 @@ fun SwaySpectraSlider(
             val radius = CornerRadius(trackH / 2f, trackH / 2f)
             val thumbCenterX = (thumbW / 2f) + fraction * (size.width - thumbW)
 
-            // Active track
             val activeEnd = (thumbCenterX - thumbW / 2f - gap).coerceAtLeast(0f)
             if (activeEnd > 0f) {
                 drawRoundRect(
@@ -236,8 +281,6 @@ fun SwaySpectraSlider(
                     cornerRadius = radius,
                 )
             }
-
-            // Inactive track
             val inactiveStart = (thumbCenterX + thumbW / 2f + gap).coerceAtMost(size.width)
             if (inactiveStart < size.width) {
                 drawRoundRect(
@@ -247,8 +290,6 @@ fun SwaySpectraSlider(
                     cornerRadius = radius,
                 )
             }
-
-            // Vertical pill thumb
             drawRoundRect(
                 color = scheme.primary,
                 topLeft = Offset(thumbCenterX - thumbW / 2f, (size.height - thumbH) / 2f),
@@ -259,9 +300,6 @@ fun SwaySpectraSlider(
     }
 }
 
-/**
- * Borderless tonal Spectra M3E segmented selector row using connected SmoothRoundedShape pills.
- */
 @Composable
 fun SwaySegmentedRow(
     items: List<String>,
@@ -308,7 +346,7 @@ fun SwaySegmentedRow(
                 color = bg,
             ) {
                 Box(
-                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+                    modifier = Modifier.padding(vertical = 11.dp, horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -325,9 +363,6 @@ fun SwaySegmentedRow(
     }
 }
 
-/**
- * Expressive morphing pill toggle button with spring corner & color transition.
- */
 @Composable
 fun SwayTogglePill(
     label: String,
@@ -361,7 +396,7 @@ fun SwayTogglePill(
             color = fg,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
         )
     }
 }
@@ -372,26 +407,32 @@ data class SwayNavDestination(
     val unselectedIcon: ImageVector,
 )
 
+/**
+ * Full-featured Spectra floating toolbar navbar with a detached morphing quick-add FAB.
+ */
 @Composable
 fun SwayFloatingNavBar(
     items: List<SwayNavDestination>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onFabClick: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Box(
+    val haptics = LocalHapticFeedback.current
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center,
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
             shape = CircleShape,
-            color = scheme.surfaceContainerHighest,
-            shadowElevation = 6.dp,
-            tonalElevation = 3.dp,
+            color = scheme.surfaceContainerHighest.copy(alpha = 0.96f),
+            shadowElevation = 8.dp,
+            tonalElevation = 4.dp,
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
@@ -401,7 +442,7 @@ fun SwayFloatingNavBar(
                 items.forEachIndexed { index, item ->
                     val selected = index == selectedIndex
                     val pillColor by animateColorAsState(
-                        targetValue = if (selected) scheme.primaryContainer else scheme.surfaceContainerHighest,
+                        targetValue = if (selected) scheme.primaryContainer else Color.Transparent,
                         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                         label = "navPill",
                     )
@@ -410,16 +451,24 @@ fun SwayFloatingNavBar(
                         label = "navTint",
                     )
                     val padH by animateDpAsState(
-                        targetValue = if (selected) 16.dp else 12.dp,
+                        targetValue = if (selected) 14.dp else 11.dp,
                         animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
                         label = "navPad",
+                    )
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (selected) 1.08f else 1f,
+                        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow),
+                        label = "navScale",
                     )
 
                     Row(
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(pillColor)
-                            .clickable { onSelect(index) }
+                            .clickable {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelect(index)
+                            }
                             .padding(horizontal = padH, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -428,20 +477,38 @@ fun SwayFloatingNavBar(
                             imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
                             contentDescription = item.label,
                             tint = iconTint,
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier
+                                .size(22.dp)
+                                .scale(iconScale),
                         )
                         if (selected) {
                             Text(
                                 text = item.label,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = iconTint,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 softWrap = false,
                             )
                         }
                     }
                 }
+            }
+        }
+        if (onFabClick != null) {
+            Spacer(Modifier.width(10.dp))
+            FloatingActionButton(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onFabClick()
+                },
+                shape = CircleShape,
+                containerColor = scheme.primary,
+                contentColor = scheme.onPrimary,
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
+                modifier = Modifier.size(56.dp),
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = "Add", modifier = Modifier.size(26.dp))
             }
         }
     }
