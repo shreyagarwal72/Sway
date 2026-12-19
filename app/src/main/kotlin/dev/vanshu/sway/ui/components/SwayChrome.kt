@@ -370,6 +370,8 @@ fun SwayFloatingNavBar(
                                 style = MaterialTheme.typography.labelLarge,
                                 color = iconTint,
                                 fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }

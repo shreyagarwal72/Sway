@@ -2,6 +2,7 @@ package dev.vanshu.sway
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
@@ -54,6 +55,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,9 +87,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SwayApp(store: SwayStore) {
     val s = store.settings
-    var tab by remember { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
     var showAddTask by remember { mutableStateOf(false) }
     var showAddNote by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = tab != 0) {
+        tab = 0
+    }
 
     val navItems = remember {
         listOf(
@@ -186,7 +192,7 @@ private fun TasksTab(store: SwayStore) {
     }
 
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item {
@@ -243,7 +249,7 @@ private fun TasksTab(store: SwayStore) {
 private fun HabitsTab(store: SwayStore) {
     val gate = FreeTierGate
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
@@ -336,7 +342,7 @@ private fun HabitsTab(store: SwayStore) {
 private fun NotesTab(store: SwayStore) {
     val sorted = store.notes.sortedByDescending { it.pinned }
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         itemsIndexed(sorted, key = { _, n -> n.id }) { _, note ->
@@ -372,7 +378,7 @@ private fun CalendarTab(store: SwayStore) {
     val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     var selectedDay by remember { mutableIntStateOf(5) }
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -411,7 +417,7 @@ private fun SettingsTab(store: SwayStore) {
     val s = store.settings
     val presets = listOf("Expr", "Neo", "Imp", "Airy")
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item {
