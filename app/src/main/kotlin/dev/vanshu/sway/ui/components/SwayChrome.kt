@@ -260,6 +260,72 @@ fun SwaySpectraSlider(
 }
 
 /**
+ * Borderless tonal Spectra M3E segmented selector row using connected SmoothRoundedShape pills.
+ */
+@Composable
+fun SwaySegmentedRow(
+    items: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        items.forEachIndexed { idx, label ->
+            val selected = idx == selectedIndex
+            val isFirst = idx == 0
+            val isLast = idx == items.lastIndex
+            val outer = 22.dp
+            val inner = 6.dp
+            val shape = if (selected) {
+                CircleShape
+            } else {
+                SmoothRoundedShape(
+                    topStart = if (isFirst) outer else inner,
+                    bottomStart = if (isFirst) outer else inner,
+                    topEnd = if (isLast) outer else inner,
+                    bottomEnd = if (isLast) outer else inner,
+                )
+            }
+            val bg by animateColorAsState(
+                targetValue = if (selected) scheme.primary else scheme.surfaceContainerHighest,
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                label = "segBg",
+            )
+            val fg by animateColorAsState(
+                targetValue = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
+                label = "segFg",
+            )
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(shape)
+                    .clickable { onSelect(idx) },
+                shape = shape,
+                color = bg,
+            ) {
+                Box(
+                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = fg,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
  * Expressive morphing pill toggle button with spring corner & color transition.
  */
 @Composable

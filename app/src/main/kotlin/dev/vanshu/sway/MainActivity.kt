@@ -40,7 +40,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.graphics.Color
+import dev.vanshu.sway.ui.components.SwaySegmentedRow
+import dev.vanshu.sway.ui.theme.SmoothRoundedShape
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -220,20 +224,12 @@ private fun TasksTab(store: SwayStore) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item {
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-            ) {
-                filters.forEachIndexed { idx, label ->
-                    SegmentedButton(
-                        selected = idx == filterIndex,
-                        onClick = { filterIndex = idx },
-                        shape = SegmentedButtonDefaults.itemShape(idx, filters.size),
-                        label = { Text(label) },
-                    )
-                }
-            }
+            SwaySegmentedRow(
+                items = filters,
+                selectedIndex = filterIndex,
+                onSelect = { filterIndex = it },
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
         }
         itemsIndexed(visible, key = { _, t -> t.id }) { index, task ->
             SwayContainmentCard(
@@ -415,16 +411,11 @@ private fun CalendarTab(store: SwayStore) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                days.forEachIndexed { idx, d ->
-                    SegmentedButton(
-                        selected = idx == selectedDay,
-                        onClick = { selectedDay = idx },
-                        shape = SegmentedButtonDefaults.itemShape(idx, days.size),
-                        label = { Text(d, style = MaterialTheme.typography.labelMedium) },
-                    )
-                }
-            }
+            SwaySegmentedRow(
+                items = days,
+                selectedIndex = selectedDay,
+                onSelect = { selectedDay = it },
+            )
         }
         item {
             SwayContainmentCard {
@@ -480,16 +471,11 @@ private fun SettingsTab(store: SwayStore) {
                     Text("Google Sans Flex Preset", style = MaterialTheme.typography.titleMedium)
                     ProBadge("Preview")
                 }
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    presets.forEachIndexed { idx, label ->
-                        SegmentedButton(
-                            selected = s.fontPresetIndex == idx,
-                            onClick = { store.updateSettings { it.copy(fontPresetIndex = idx) } },
-                            shape = SegmentedButtonDefaults.itemShape(idx, presets.size),
-                            label = { Text(label) },
-                        )
-                    }
-                }
+                SwaySegmentedRow(
+                    items = presets,
+                    selectedIndex = s.fontPresetIndex,
+                    onSelect = { idx -> store.updateSettings { it.copy(fontPresetIndex = idx) } },
+                )
             }
         }
         item {
@@ -564,17 +550,22 @@ private fun AddTaskDialog(onDismiss: () -> Unit, onAdd: (String, TaskPriority) -
         title = { Text("New Task") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Task title") }, singleLine = true)
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    priorities.forEachIndexed { idx, p ->
-                        SegmentedButton(
-                            selected = idx == priorityIndex,
-                            onClick = { priorityIndex = idx },
-                            shape = SegmentedButtonDefaults.itemShape(idx, priorities.size),
-                            label = { Text(p.label) },
-                        )
-                    }
-                }
+                TextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Task title") },
+                    singleLine = true,
+                    shape = SmoothRoundedShape(18.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                )
+                SwaySegmentedRow(
+                    items = priorities.map { it.label },
+                    selectedIndex = priorityIndex,
+                    onSelect = { priorityIndex = it },
+                )
             }
         },
         confirmButton = { TextButton(onClick = { onAdd(title, priorities[priorityIndex]) }) { Text("Add") } },
@@ -591,8 +582,28 @@ private fun AddNoteDialog(onDismiss: () -> Unit, onAdd: (String, String) -> Unit
         title = { Text("New Note") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, singleLine = true)
-                OutlinedTextField(value = body, onValueChange = { body = it }, label = { Text("Body") }, minLines = 3)
+                TextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Title") },
+                    singleLine = true,
+                    shape = SmoothRoundedShape(18.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                )
+                TextField(
+                    value = body,
+                    onValueChange = { body = it },
+                    label = { Text("Body") },
+                    minLines = 3,
+                    shape = SmoothRoundedShape(18.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                )
             }
         },
         confirmButton = { TextButton(onClick = { onAdd(title, body) }) { Text("Save") } },
