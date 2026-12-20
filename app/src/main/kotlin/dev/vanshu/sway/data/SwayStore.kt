@@ -1,6 +1,8 @@
 package dev.vanshu.sway.data
 
 import android.content.SharedPreferences
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -11,9 +13,14 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+/** A "deleted, undo?" prompt shown by the UI. [token] changes for every prompt so the timer restarts. */
+class UndoPrompt(val message: String, val token: Long, val restore: () -> Unit)
+
 /**
- * Offline store. State is Compose-observable and persisted to [prefs] as JSON after every change
- * (see SwayStoreJson.kt). Passing null keeps everything in memory (previews / tests).
+ * Offline store. State is Compose-observable and persisted to [prefs] as JSON shortly after every change
+ * (see SwayStoreJson.kt). Saves are debounced; call [flush] when the app leaves the foreground.
+ * A copy of the previous save is kept, and an unreadable save is set aside instead of being overwritten.
+ * Passing null keeps everything in memory (previews / tests).
  */
 class SwayStore(private val prefs: SharedPreferences? = null) {
     internal var nextId: Long = 100L
@@ -43,9 +50,45 @@ class SwayStore(private val prefs: SharedPreferences? = null) {
 
     val level: Int get() = levelForXp(xpTotal)
 
+    /** Latest delete the user can still undo; the UI shows it as a snackbar. */
+    var undoPrompt by mutableStateOf<UndoPrompt?>(null)
+        private set
+
+    private var lastSavedJson: String? = null
+    private val saveHandler by lazy { Handler(Looper.getMainLooper()) }
+    private val saveRunnable = Runnable { saveNow() }
+
     init {
-        prefs?.getString(STATE_KEY, null)?.let { restoreFromJson(it) }
+        loadFromPrefs()
         rollover()
+    }
+
+    private fun loadFromPrefs() {
+        val p = prefs ?: return
+        val main = p.getString(STATE_KEY, null)
+        if (main == null) return
+        if (restoreFromJson(main)) {
+            lastSavedJson = main
+            return
+        }
+        // Main save is unreadable: set it aside so it is never overwritten, then try the backup copy.
+        p.edit().putString(CORRUPT_KEY, main).apply()
+        val backup = p.getString(BACKUP_KEY, null)
+        if (backup != null && restoreFromJson(backup)) lastSavedJson = backup
+    }
+
+    fun dismissUndo() {
+        undoPrompt = null
+    }
+
+    fun runUndo() {
+        val prompt = undoPrompt ?: return
+        undoPrompt = null
+        prompt.restore()
+    }
+
+    private fun offerUndo(message: String, restore: () -> Unit) {
+        undoPrompt = UndoPrompt(message, System.nanoTime(), restore)
     }
 
     // ---- daily rollover ----
@@ -69,10 +112,10 @@ class SwayStore(private val prefs: SharedPreferences? = null) {
 
     // ---- tasks ----
 
-    fun addTask(title: String, priority: TaskPriority, dueLabel: String = "Today") {
+    fun addTask(title: String, priority: TaskPriority, due: LocalDate? = LocalDate.now()) {
         val clean = title.trim()
         if (clean.isEmpty()) return
-        tasks.add(0, SwayTask(nextId++, clean, dueLabel, priority))
+        tasks.add(0, SwayTask(nextId++, clean, due?.toString().orEmpty(), priority))
         stats = stats.copy(tasksCreated = stats.tasksCreated + 1)
         commit()
     }
@@ -95,18 +138,31 @@ class SwayStore(private val prefs: SharedPreferences? = null) {
     }
 
     fun deleteTask(id: Long) {
-        tasks.removeAll { it.id == id }
+        val idx = tasks.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        val removed = tasks.removeAt(idx)
         commit()
+        offerUndo("Task deleted") {
+            tasks.add(idx.coerceAtMost(tasks.size), removed)
+            commit()
+        }
     }
 
-    fun updateTask(id: Long, title: String, priority: TaskPriority, dueLabel: String) {
+    fun updateTask(id: Long, title: String, priority: TaskPriority) {
         val idx = tasks.indexOfFirst { it.id == id }
         if (idx < 0) return
         tasks[idx] = tasks[idx].copy(
             title = title.trim().ifEmpty { tasks[idx].title },
             priority = priority,
-            dueLabel = dueLabel.trim().ifEmpty { tasks[idx].dueLabel },
         )
+        commit()
+    }
+
+    /** Sets or clears (null) the due date of a task. */
+    fun setTaskDue(id: Long, due: LocalDate?) {
+        val idx = tasks.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        tasks[idx] = tasks[idx].copy(dueDate = due?.toString().orEmpty())
         commit()
     }
 
@@ -135,8 +191,14 @@ class SwayStore(private val prefs: SharedPreferences? = null) {
     }
 
     fun deleteHabit(id: Long) {
-        habits.removeAll { it.id == id }
+        val idx = habits.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        val removed = habits.removeAt(idx)
         commit()
+        offerUndo("Habit deleted") {
+            habits.add(idx.coerceAtMost(habits.size), removed)
+            commit()
+        }
     }
 
     fun updateHabitProgress(id: Long, progress: Int) {
@@ -208,8 +270,14 @@ class SwayStore(private val prefs: SharedPreferences? = null) {
     }
 
     fun deleteNote(id: Long) {
-        notes.removeAll { it.id == id }
+        val idx = notes.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        val removed = notes.removeAt(idx)
         commit()
+        offerUndo("Note deleted") {
+            notes.add(idx.coerceAtMost(notes.size), removed)
+            commit()
+        }
     }
 
     // ---- settings / profile ----
@@ -296,10 +364,37 @@ class SwayStore(private val prefs: SharedPreferences? = null) {
                 }
             }
         }
-        prefs?.edit()?.putString(STATE_KEY, toJsonString())?.apply()
+        scheduleSave()
+    }
+
+    private fun scheduleSave() {
+        if (prefs == null) return
+        saveHandler.removeCallbacks(saveRunnable)
+        saveHandler.postDelayed(saveRunnable, SAVE_DELAY_MS)
+    }
+
+    /** Writes pending changes now. Call from onPause / onStop so nothing is lost if the process is killed. */
+    fun flush() {
+        if (prefs == null) return
+        saveHandler.removeCallbacks(saveRunnable)
+        saveNow()
+    }
+
+    private fun saveNow() {
+        val p = prefs ?: return
+        val json = toJsonString()
+        if (json == lastSavedJson) return
+        val editor = p.edit()
+        // Keep the previous good save so one bad write can never be the only copy.
+        lastSavedJson?.let { editor.putString(BACKUP_KEY, it) }
+        editor.putString(STATE_KEY, json).apply()
+        lastSavedJson = json
     }
 
     private companion object {
         const val STATE_KEY = "state_v1"
+        const val BACKUP_KEY = "state_v1_backup"
+        const val CORRUPT_KEY = "state_v1_unreadable"
+        const val SAVE_DELAY_MS = 400L
     }
 }

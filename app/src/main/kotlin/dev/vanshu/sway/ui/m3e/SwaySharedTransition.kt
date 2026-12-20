@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Contains code ported from Zenith (c) etrisad / 1372Slash, GPL-3.0. See NOTICE.md.
+// Do NOT copy this file into Sway Pro or any non-GPL build.
 @file:OptIn(ExperimentalSharedTransitionApi::class)
 
 package dev.vanshu.sway.ui.m3e

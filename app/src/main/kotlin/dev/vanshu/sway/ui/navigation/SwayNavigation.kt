@@ -262,7 +262,7 @@ fun SwayApp(
                             PredictiveScreen(navController, entry) { NotesScreen(store, navController) }
                         }
                         composable(SwayRoutes.CALENDAR) { entry ->
-                            PredictiveScreen(navController, entry) { CalendarScreen(store) }
+                            PredictiveScreen(navController, entry) { CalendarScreen(store, navController) }
                         }
                         composable(SwayRoutes.SETTINGS) { entry ->
                             PredictiveScreen(navController, entry) { SettingsScreen(store, navController) }

@@ -10,7 +10,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +44,9 @@ import dev.vanshu.sway.ui.m3e.PetalTonalButton
 import dev.vanshu.sway.ui.m3e.petalAppear
 import dev.vanshu.sway.ui.m3e.swayContainer
 import dev.vanshu.sway.ui.theme.fontPresetLabel
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 /**
  * Detail pages morph out of the card that opened them (container transform), so their header opts out of
@@ -74,6 +82,7 @@ private fun DetailColumn(inner: PaddingValues, content: @Composable () -> Unit) 
     ) { content() }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskDetailScreen(store: SwayStore, id: Long, onBack: () -> Unit) {
     // Keep showing the last known task while the page animates out after a delete.
@@ -86,18 +95,46 @@ fun TaskDetailScreen(store: SwayStore, id: Long, onBack: () -> Unit) {
             return@DetailPage
         }
         var title by remember(id) { mutableStateOf(task.title) }
-        var due by remember(id) { mutableStateOf(task.dueLabel) }
+        var showPicker by remember { mutableStateOf(false) }
         val priorities = TaskPriority.entries
+        val today = remember { LocalDate.now() }
+        val dueChoice = when (task.due) {
+            null -> "none"
+            today -> "today"
+            today.plusDays(1) -> "tomorrow"
+            else -> "pick"
+        }
         DetailColumn(inner) {
             SwayContainmentCard(Modifier.petalAppear()) {
                 SwayTextField(title, { v ->
                     title = v
-                    store.updateTask(id, v, task.priority, due)
+                    store.updateTask(id, v, task.priority)
                 }, "Title")
-                SwayTextField(due, { v ->
-                    due = v
-                    store.updateTask(id, title, task.priority, v)
-                }, "When")
+            }
+            SwayContainmentCard(Modifier.petalAppear()) {
+                Text("Due", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    task.dueLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (task.isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                ExpressiveButtonGroup(
+                    items = listOf(
+                        ExpressiveSegmentItem("today", "Today"),
+                        ExpressiveSegmentItem("tomorrow", "Tmrw"),
+                        ExpressiveSegmentItem("pick", "Pick"),
+                        ExpressiveSegmentItem("none", "None"),
+                    ),
+                    selectedId = dueChoice,
+                    onItemSelected = { choice ->
+                        when (choice) {
+                            "today" -> store.setTaskDue(id, today)
+                            "tomorrow" -> store.setTaskDue(id, today.plusDays(1))
+                            "none" -> store.setTaskDue(id, null)
+                            else -> showPicker = true
+                        }
+                    },
+                )
             }
             SwayContainmentCard(Modifier.petalAppear()) {
                 Text("Priority", style = MaterialTheme.typography.titleMedium)
@@ -105,7 +142,7 @@ fun TaskDetailScreen(store: SwayStore, id: Long, onBack: () -> Unit) {
                     items = priorities.map { ExpressiveSegmentItem(it.name, it.label) },
                     selectedId = task.priority.name,
                     onItemSelected = { pid ->
-                        store.updateTask(id, title, priorities.first { it.name == pid }, due)
+                        store.updateTask(id, title, priorities.first { it.name == pid })
                     },
                 )
             }
@@ -126,6 +163,23 @@ fun TaskDetailScreen(store: SwayStore, id: Long, onBack: () -> Unit) {
                 Icon(Icons.Rounded.Delete, contentDescription = null)
                 Text("  Delete task")
             }
+        }
+        if (showPicker) {
+            val pickerState = rememberDatePickerState(
+                initialSelectedDateMillis = (task.due ?: today).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            )
+            DatePickerDialog(
+                onDismissRequest = { showPicker = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        pickerState.selectedDateMillis?.let { ms ->
+                            store.setTaskDue(id, Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate())
+                        }
+                        showPicker = false
+                    }) { Text("Set date") }
+                },
+                dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Cancel") } },
+            ) { DatePicker(state = pickerState) }
         }
     }
 }

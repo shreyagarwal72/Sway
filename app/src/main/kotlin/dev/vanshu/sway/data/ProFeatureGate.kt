@@ -3,8 +3,8 @@ package dev.vanshu.sway.data
 /**
  * Open-core feature gate for Sway.
  *
- * The MIT-licensed core app keeps essential offline functionality free forever.
- * Future proprietary Sway Pro modules can supply a custom implementation.
+ * The GPL-3.0 core app keeps essential offline functionality free forever.
+ * Any Sway Pro build must follow NOTICE.md: it may not contain the files listed in zenith-derived.txt.
  */
 interface ProFeatureGate {
     val isProUnlocked: Boolean

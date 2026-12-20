@@ -1,0 +1,4 @@
+# Files in Sway that contain code ported from Zenith (GPL-3.0).
+# These must never be copied into a Sway Pro (non-GPL) build. See NOTICE.md.
+app/src/main/kotlin/dev/vanshu/sway/ui/m3e/SwaySpring.kt
+app/src/main/kotlin/dev/vanshu/sway/ui/m3e/SwaySharedTransition.kt

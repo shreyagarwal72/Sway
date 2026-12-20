@@ -1,6 +1,9 @@
 package dev.vanshu.sway.data
 
 import androidx.compose.runtime.Immutable
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 enum class TaskPriority(val label: String) {
     LOW("Low"),
@@ -12,10 +15,40 @@ enum class TaskPriority(val label: String) {
 data class SwayTask(
     val id: Long,
     val title: String,
-    val dueLabel: String = "Today",
+    /** ISO date (yyyy-MM-dd) the task is due, or "" when it has no date. */
+    val dueDate: String = "",
     val priority: TaskPriority = TaskPriority.MEDIUM,
     val completed: Boolean = false,
-)
+) {
+    val due: LocalDate? get() = parseIsoDate(dueDate)
+
+    /** Human label such as "Today", "Tomorrow" or "Mon, 22 Dec". */
+    val dueLabel: String get() = dueLabelFor(due)
+
+    val isOverdue: Boolean get() = !completed && due?.isBefore(LocalDate.now()) == true
+}
+
+fun parseIsoDate(value: String): LocalDate? =
+    if (value.isBlank()) null else runCatching { LocalDate.parse(value) }.getOrNull()
+
+fun dueLabelFor(date: LocalDate?, today: LocalDate = LocalDate.now()): String = when {
+    date == null -> "No date"
+    date == today -> "Today"
+    date == today.plusDays(1) -> "Tomorrow"
+    date == today.minusDays(1) -> "Yesterday"
+    date.year == today.year -> date.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault()))
+    else -> date.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
+}
+
+/** Best-effort migration of the old free-text due labels ("Today · 9:00 AM", "Tomorrow", "Fri"). */
+fun migrateDueLabel(label: String, today: LocalDate = LocalDate.now()): String {
+    val l = label.trim().lowercase(Locale.ROOT)
+    return when {
+        l.startsWith("today") -> today.toString()
+        l.startsWith("tomorrow") -> today.plusDays(1).toString()
+        else -> ""
+    }
+}
 
 @Immutable
 data class SwayHabit(

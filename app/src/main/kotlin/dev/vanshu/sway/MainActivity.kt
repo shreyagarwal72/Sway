@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.AndroidViewModel
+import dev.vanshu.sway.ui.components.SwayUndoHost
 import dev.vanshu.sway.ui.profile.ProfileEventBanner
 import dev.vanshu.sway.data.SwayStore
 import dev.vanshu.sway.ui.m3e.PetalHeaderState
@@ -43,6 +44,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.store.rollover()
+    }
+
+    override fun onPause() {
+        // Save any change still waiting for the debounce before the app can be killed in the background.
+        viewModel.store.flush()
+        super.onPause()
     }
 }
 
@@ -71,6 +78,7 @@ private fun SwayRoot(store: SwayStore) {
                 onAddNote = { showAddNote = true },
             )
             ProfileEventBanner(store, Modifier.align(Alignment.TopCenter))
+            SwayUndoHost(store, Modifier.align(Alignment.BottomCenter))
         }
 
         if (showAddTask) {

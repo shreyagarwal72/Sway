@@ -5,6 +5,17 @@ import dev.vanshu.sway.data.resolveTitle
 import dev.vanshu.sway.ui.profile.ProfileAvatar
 import dev.vanshu.sway.ui.profile.avatarShapeById
 import dev.vanshu.sway.ui.profile.borderById
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.ui.graphics.graphicsLayer
+import dev.vanshu.sway.data.SwayTask
+import dev.vanshu.sway.ui.components.SwayCheck
+import dev.vanshu.sway.ui.components.SwayEmptyState
+import dev.vanshu.sway.ui.components.SwayStreakGauge
+import dev.vanshu.sway.ui.components.swayItem
+import dev.vanshu.sway.ui.m3e.PetalSpring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +27,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -55,13 +65,16 @@ import androidx.compose.foundation.shape.CircleShape
 fun TasksScreen(store: SwayStore, nav: NavHostController) {
     var filterIndex by rememberSaveable { mutableIntStateOf(0) }
     val filters = listOf(ExpressiveSegmentItem("all", "All"), ExpressiveSegmentItem("open", "Open"), ExpressiveSegmentItem("done", "Done"))
-    val visible = store.tasks.filter {
-        when (filterIndex) {
-            1 -> !it.completed
-            2 -> it.completed
-            else -> true
+    // Open tasks first (soonest due date on top), finished ones sink to the bottom.
+    val visible = store.tasks
+        .filter {
+            when (filterIndex) {
+                1 -> !it.completed
+                2 -> it.completed
+                else -> true
+            }
         }
-    }
+        .sortedWith(compareBy<SwayTask>({ it.completed }, { it.dueDate.ifEmpty { "9999-12-31" } }))
     SwayScaffold(
         title = "Sway",
         subtitle = "${store.tasks.count { !it.completed }} open tasks",
@@ -71,7 +84,7 @@ fun TasksScreen(store: SwayStore, nav: NavHostController) {
             contentPadding = inner.listPadding(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            item {
+            item(key = "filters") {
                 ExpressiveButtonGroup(
                     items = filters,
                     selectedId = filters[filterIndex].id,
@@ -80,41 +93,72 @@ fun TasksScreen(store: SwayStore, nav: NavHostController) {
                 )
             }
             if (visible.isEmpty()) {
-                item {
-                    Text(
-                        "Nothing here yet.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(12.dp),
+                item(key = "empty") {
+                    SwayEmptyState(
+                        icon = Icons.Rounded.CheckCircle,
+                        title = when (filterIndex) {
+                            2 -> "Nothing finished yet"
+                            1 -> "All caught up"
+                            else -> "No tasks yet"
+                        },
+                        subtitle = if (filterIndex == 0) "Tap + to add your first task." else "Switch the filter to see the rest.",
                     )
                 }
             }
             itemsIndexed(visible, key = { _, t -> t.id }) { index, task ->
-                SwayContainmentCard(
-                    modifier = Modifier.swayContainer("task_${task.id}", isPage = false).petalAppear(),
+                TaskRow(
+                    task = task,
+                    store = store,
+                    nav = nav,
                     isFirst = index == 0,
                     isLast = index == visible.lastIndex,
-                    onClick = { nav.navigate(SwayRoutes.task(task.id)) },
-                ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = task.completed, onCheckedChange = { store.toggleTask(task.id) })
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = task.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                textDecoration = if (task.completed) TextDecoration.LineThrough else TextDecoration.None,
-                            )
-                            Text(
-                                text = "${task.dueLabel} · ${task.priority.label}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        IconButton(onClick = { store.deleteTask(task.id) }) {
-                            Icon(Icons.Rounded.Delete, contentDescription = "Delete", modifier = Modifier.size(20.dp))
-                        }
-                    }
-                }
+                    index = index,
+                    modifier = swayItem(),
+                )
+            }
+        }
+    }
+}
+
+/** One task card: animated check circle, title, due date (red when overdue) and delete. Shared by Tasks and Calendar. */
+@Composable
+internal fun TaskRow(
+    task: SwayTask,
+    store: SwayStore,
+    nav: NavHostController,
+    isFirst: Boolean,
+    isLast: Boolean,
+    index: Int,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val textAlpha by animateFloatAsState(
+        targetValue = if (task.completed) 0.55f else 1f,
+        animationSpec = PetalSpring.defaultEffects(),
+        label = "taskTextAlpha",
+    )
+    SwayContainmentCard(
+        modifier = modifier.swayContainer("task_${task.id}", isPage = false).petalAppear(index = index),
+        isFirst = isFirst,
+        isLast = isLast,
+        onClick = { nav.navigate(SwayRoutes.task(task.id)) },
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            SwayCheck(checked = task.completed, onCheckedChange = { store.toggleTask(task.id) })
+            Column(Modifier.weight(1f).graphicsLayer { alpha = textAlpha }) {
+                Text(
+                    text = task.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    textDecoration = if (task.completed) TextDecoration.LineThrough else TextDecoration.None,
+                )
+                Text(
+                    text = "${task.dueLabel} · ${task.priority.label}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (task.isOverdue) scheme.error else scheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = { store.deleteTask(task.id) }) {
+                Icon(Icons.Rounded.Delete, contentDescription = "Delete", modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -123,6 +167,11 @@ fun TasksScreen(store: SwayStore, nav: NavHostController) {
 @Composable
 fun HabitsScreen(store: SwayStore, nav: NavHostController) {
     val gate = FreeTierGate
+    // Share of the last 30 days with any activity: real data for the Pro teaser instead of a fixed number.
+    val activeFraction = run {
+        val cutoff = java.time.LocalDate.now().minusDays(29).toString()
+        (store.xpLog.count { it.date >= cutoff && it.xp > 0 } / 30f).coerceIn(0f, 1f)
+    }
     SwayScaffold(
         title = "Habits",
         subtitle = "${store.habits.count { it.isDone }}/${store.habits.size} done today",
@@ -132,42 +181,18 @@ fun HabitsScreen(store: SwayStore, nav: NavHostController) {
             contentPadding = inner.listPadding(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item {
-                SwayContainmentCard(Modifier.petalAppear()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("30-Day Rhythm", style = MaterialTheme.typography.titleMedium)
-                        ProBadge("Pro")
-                    }
-                    Text(
-                        "Unlock full habit heatmaps, completion rings, and weekly trend charts.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            if (store.habits.isEmpty()) {
+                item(key = "empty") {
+                    SwayEmptyState(
+                        icon = Icons.Rounded.LocalFireDepartment,
+                        title = "No habits yet",
+                        subtitle = "Tap + to start one. Small and daily works best.",
                     )
-                    PetalLinearProgress(progress = { 0.72f }, modifier = Modifier.fillMaxWidth())
                 }
             }
-            if (!gate.canAddHabit(store.habits.size)) {
-                item {
-                    SwayContainmentCard(Modifier.petalAppear()) {
-                        Text(
-                            "You're on a roll! (${store.habits.size}/${gate.maxFreeHabits} free habits)",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(
-                            "Upgrade to Sway Pro for unlimited habits and streak freezes.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            itemsIndexed(store.habits, key = { _, h -> h.id }) { _, habit ->
+            itemsIndexed(store.habits, key = { _, h -> h.id }) { index, habit ->
                 SwayContainmentCard(
-                    modifier = Modifier.swayContainer("habit_${habit.id}", isPage = false).petalAppear(),
+                    modifier = swayItem().swayContainer("habit_${habit.id}", isPage = false).petalAppear(index = index),
                     onClick = { nav.navigate(SwayRoutes.habit(habit.id)) },
                 ) {
                     Row(
@@ -188,17 +213,14 @@ fun HabitsScreen(store: SwayStore, nav: NavHostController) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Surface(
-                            shape = CircleShape,
-                            color = if (habit.isDone) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerHighest,
-                        ) {
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 text = "${habit.streakDays}d",
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
+                                color = if (habit.isDone) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            SwayStreakGauge(habit.streakDays)
                         }
                     }
                     if (habit.isNumeric) {
@@ -223,6 +245,40 @@ fun HabitsScreen(store: SwayStore, nav: NavHostController) {
                             )
                         }
                     }
+                }
+            }
+
+            if (!gate.canAddHabit(store.habits.size)) {
+                item {
+                    SwayContainmentCard(Modifier.petalAppear()) {
+                        Text(
+                            "You're on a roll! (${store.habits.size}/${gate.maxFreeHabits} free habits)",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            "Upgrade to Sway Pro for unlimited habits and streak freezes.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            item {
+                SwayContainmentCard(Modifier.petalAppear()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("30-Day Rhythm", style = MaterialTheme.typography.titleMedium)
+                        ProBadge("Pro")
+                    }
+                    Text(
+                        "Unlock full habit heatmaps, completion rings, and weekly trend charts.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    PetalLinearProgress(progress = { activeFraction }, modifier = Modifier.fillMaxWidth())
                 }
             }
         }
@@ -250,9 +306,18 @@ fun NotesScreen(store: SwayStore, nav: NavHostController) {
                     onItemSelected = { pinnedOnly = it == "pinned" },
                 )
             }
-            itemsIndexed(sorted, key = { _, n -> n.id }) { _, note ->
+            if (sorted.isEmpty()) {
+                item(key = "empty") {
+                    SwayEmptyState(
+                        icon = Icons.Rounded.EditNote,
+                        title = if (pinnedOnly) "No pinned notes" else "No notes yet",
+                        subtitle = if (pinnedOnly) "Pin a note to keep it at the top." else "Tap + to capture a quick thought.",
+                    )
+                }
+            }
+            itemsIndexed(sorted, key = { _, n -> n.id }) { index, note ->
                 SwayContainmentCard(
-                    modifier = Modifier.swayContainer("note_${note.id}", isPage = false).petalAppear(),
+                    modifier = swayItem().swayContainer("note_${note.id}", isPage = false).petalAppear(index = index),
                     onClick = { nav.navigate(SwayRoutes.note(note.id)) },
                 ) {
                     Row(
@@ -281,42 +346,6 @@ fun NotesScreen(store: SwayStore, nav: NavHostController) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 3,
                         )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun CalendarScreen(store: SwayStore) {
-    val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-    var selectedDay by rememberSaveable { mutableIntStateOf(5) }
-    SwayScaffold(title = "Calendar", subtitle = "Today's schedule") { inner ->
-        LazyColumn(
-            contentPadding = inner.listPadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                ExpressiveButtonGroup(
-                    items = days.map { ExpressiveSegmentItem(it, it.take(1)) },
-                    selectedId = days[selectedDay],
-                    onItemSelected = { id -> selectedDay = days.indexOf(id) },
-                )
-            }
-            item {
-                SwayContainmentCard(Modifier.petalAppear()) {
-                    Text("Agenda · ${days[selectedDay]}", style = MaterialTheme.typography.titleMedium)
-                    store.tasks.take(3).forEach { task ->
-                        Text("• ${task.title} (${task.dueLabel})", style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-            }
-            item {
-                SwayContainmentCard(Modifier.petalAppear()) {
-                    Text("Habit Targets", style = MaterialTheme.typography.titleMedium)
-                    store.habits.forEach { h ->
-                        Text("• ${h.title}: ${h.progress}/${h.target} ${h.unit}".trim(), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
@@ -366,23 +395,6 @@ fun SettingsScreen(store: SwayStore, nav: NavHostController) {
                         }
                         ProBadge(resolveTitle(store.profile.titleId, level).name)
                     }
-                }
-            }
-            item {
-                SwayContainmentCard(Modifier.petalAppear(), isFirst = false, isLast = false) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Founder's Edition", style = MaterialTheme.typography.titleMedium)
-                        ProBadge("v0.x Offer")
-                    }
-                    Text(
-                        "One-time \$2.99 unlock for early supporters — unlimited habits, widgets, all font presets & encrypted sync.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
             item {
@@ -441,6 +453,23 @@ fun SettingsScreen(store: SwayStore, nav: NavHostController) {
                     }
                     Text(
                         "Pin interactive habit check-off and numeric progress widgets right on your launcher.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            item {
+                SwayContainmentCard(Modifier.petalAppear(), isFirst = false, isLast = false) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Founder's Edition", style = MaterialTheme.typography.titleMedium)
+                        ProBadge("v0.x Offer")
+                    }
+                    Text(
+                        "One-time \$2.99 unlock for early supporters — unlimited habits, widgets, all font presets & encrypted sync.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

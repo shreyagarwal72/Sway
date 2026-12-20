@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Contains code ported from Zenith (c) etrisad / 1372Slash, GPL-3.0. See NOTICE.md.
+// Do NOT copy this file into Sway Pro or any non-GPL build.
 package dev.vanshu.sway.ui.m3e
 
 import dev.vanshu.sway.ui.theme.*
@@ -39,6 +42,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.material3.MotionScheme
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
@@ -152,12 +156,17 @@ object PetalMotion {
 
 /**
  * One-shot entrance: content fades up into place the first time it is composed. Remembers across
- * scroll recycling, so list items don't replay when scrolled back into view.
+ * scroll recycling, so list items don't replay when scrolled back into view. Pass [index] to stagger
+ * the entrance of consecutive items.
  */
 @Composable
-fun Modifier.petalAppear(distance: Dp = 20.dp): Modifier {
+fun Modifier.petalAppear(distance: Dp = 20.dp, index: Int = 0): Modifier {
     var shown by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) { shown = true }
+    LaunchedEffect(Unit) {
+        // Items further down the list start a little later, so a screen builds up top to bottom.
+        if (!shown && index > 0) delay(index.coerceAtMost(8) * 55L)
+        shown = true
+    }
     val alpha by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
         animationSpec = PetalSpring.defaultEffects(),
