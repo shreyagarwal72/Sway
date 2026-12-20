@@ -1,127 +1,47 @@
 package dev.vanshu.sway.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import dev.vanshu.sway.ui.m3e.petalAppear
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.vanshu.sway.data.SwayStore
-import dev.vanshu.sway.data.UndoPrompt
 import dev.vanshu.sway.data.XpRewards
 import dev.vanshu.sway.ui.m3e.PetalSpring
-import dev.vanshu.sway.ui.m3e.SwayHapticEngine
 import dev.vanshu.sway.ui.m3e.SwayNavBarInset
-import dev.vanshu.sway.ui.m3e.petalAppear
-import dev.vanshu.sway.ui.m3e.petalPressScale
-import dev.vanshu.sway.ui.theme.SmoothRoundedShape
-import kotlinx.coroutines.delay
-
-/**
- * Round check circle. The fill, the tick (springs in with a small overshoot) and the press scale are
- * animated, and completing something gives a haptic tick.
- */
-@Composable
-fun SwayCheck(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val context = LocalContext.current
-    val fill by animateColorAsState(
-        targetValue = if (checked) scheme.primary else Color.Transparent,
-        animationSpec = PetalSpring.defaultEffects(),
-        label = "checkFill",
-    )
-    val edge by animateColorAsState(
-        targetValue = if (checked) scheme.primary else scheme.outline,
-        animationSpec = PetalSpring.defaultEffects(),
-        label = "checkEdge",
-    )
-    val tick by animateFloatAsState(
-        targetValue = if (checked) 1f else 0f,
-        animationSpec = PetalSpring.fastSpatial(),
-        label = "checkTick",
-    )
-    val source = remember { MutableInteractionSource() }
-    Box(
-        modifier = modifier
-            .size(48.dp)
-            .petalPressScale(source, 0.88f)
-            .clickable(interactionSource = source, indication = null, role = Role.Checkbox) {
-                if (!checked) SwayHapticEngine.selectionChanged(context)
-                onCheckedChange(!checked)
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(26.dp)
-                .clip(CircleShape)
-                .background(fill)
-                .border(2.dp, edge, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Check,
-                contentDescription = null,
-                tint = scheme.onPrimary,
-                modifier = Modifier
-                    .size(18.dp)
-                    .graphicsLayer {
-                        scaleX = tick
-                        scaleY = tick
-                        alpha = tick.coerceIn(0f, 1f)
-                    },
-            )
-        }
-    }
-}
 
 /** Friendly empty list state: icon, one line of what this is, one line of what to do. */
 @Composable
@@ -163,49 +83,31 @@ fun SwayEmptyState(
     }
 }
 
-/** "Deleted. Undo" snackbar. Sits above the floating nav bar and hides itself after five seconds. */
+/** "Deleted. Undo" snackbar (official SnackbarHost + Snackbar action). Sits above the floating nav bar. */
 @Composable
 fun SwayUndoHost(store: SwayStore, modifier: Modifier = Modifier) {
     val prompt = store.undoPrompt
-    var lastShown by remember { mutableStateOf<UndoPrompt?>(null) }
-    if (prompt != null) lastShown = prompt
+    val hostState = remember { SnackbarHostState() }
 
     LaunchedEffect(prompt?.token) {
         if (prompt != null) {
-            delay(5_000L)
-            store.dismissUndo()
+            val result = hostState.showSnackbar(
+                message = prompt.message,
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Short,
+            )
+            when (result) {
+                SnackbarResult.ActionPerformed -> store.runUndo()
+                SnackbarResult.Dismissed -> store.dismissUndo()
+            }
         }
     }
 
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    AnimatedVisibility(
-        visible = prompt != null,
-        modifier = modifier.padding(start = 16.dp, end = 16.dp, bottom = SwayNavBarInset + navInset + 8.dp),
-        enter = fadeIn(PetalSpring.defaultEffects()) + slideInVertically(PetalSpring.defaultSpatial()) { it / 2 },
-        exit = fadeOut(PetalSpring.fastEffects()) + slideOutVertically(PetalSpring.fastSpatial()) { it / 2 },
-    ) {
-        Surface(
-            shape = SmoothRoundedShape(20.dp),
-            color = MaterialTheme.colorScheme.inverseSurface,
-            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-            shadowElevation = 6.dp,
-        ) {
-            Row(
-                modifier = Modifier.padding(start = 18.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = lastShown?.message.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                TextButton(onClick = { store.runUndo() }) {
-                    Text("Undo", color = MaterialTheme.colorScheme.inversePrimary)
-                }
-            }
-        }
-    }
+    SnackbarHost(
+        hostState = hostState,
+        modifier = modifier.padding(start = 4.dp, end = 4.dp, bottom = SwayNavBarInset + navInset),
+    )
 }
 
 /**

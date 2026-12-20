@@ -1,5 +1,7 @@
 package dev.vanshu.sway.ui.profile
 
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +14,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Lock
@@ -41,17 +42,16 @@ import dev.vanshu.sway.ui.m3e.ExpressiveButtonGroup
 import dev.vanshu.sway.ui.m3e.ExpressiveSegmentItem
 import dev.vanshu.sway.ui.m3e.PetalLinearProgress
 import dev.vanshu.sway.ui.m3e.PetalTonalButton
-import dev.vanshu.sway.ui.m3e.petalBounceClickable
 import dev.vanshu.sway.ui.screens.listPadding
 
 @Composable
 fun AchievementCard(state: AchievementState, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val earned = state.tier > 0
-    Surface(
-        modifier = modifier.petalBounceClickable(onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
-        color = scheme.surfaceContainerHigh,
+    Card(
+        onClick = onClick,
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerHigh),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Surface(

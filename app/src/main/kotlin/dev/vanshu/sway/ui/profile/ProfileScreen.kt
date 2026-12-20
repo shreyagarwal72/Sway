@@ -1,5 +1,7 @@
 package dev.vanshu.sway.ui.profile
 
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -329,13 +331,15 @@ private fun RewardTile(
     preview: @Composable () -> Unit,
 ) {
     Column(
-        Modifier.width(76.dp).alpha(if (locked) 0.45f else 1f).petalBounceClickable(onClick = onClick),
+        Modifier.width(76.dp).alpha(if (locked) 0.45f else 1f),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+        Card(
+            onClick = onClick,
+            colors = CardDefaults.cardColors(
+                containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+            ),
         ) { Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) { preview() } }
         Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (locked) {

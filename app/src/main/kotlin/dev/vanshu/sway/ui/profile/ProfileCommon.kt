@@ -1,5 +1,7 @@
 package dev.vanshu.sway.ui.profile
 
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -58,13 +60,12 @@ fun ProfilePage(
     }
 }
 
-/** Small rounded stat tile. */
+/** Small stat tile (official [Card]). */
 @Composable
 fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Surface(
+    Card(
         modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)

@@ -1,5 +1,8 @@
 package dev.vanshu.sway.ui.screens
 
+import dev.vanshu.sway.ui.m3e.SwayHapticEngine
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.Checkbox
 import dev.vanshu.sway.data.formatXp
 import dev.vanshu.sway.data.resolveTitle
 import dev.vanshu.sway.ui.profile.ProfileAvatar
@@ -11,7 +14,6 @@ import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.ui.graphics.graphicsLayer
 import dev.vanshu.sway.data.SwayTask
-import dev.vanshu.sway.ui.components.SwayCheck
 import dev.vanshu.sway.ui.components.SwayEmptyState
 import dev.vanshu.sway.ui.components.SwayStreakGauge
 import dev.vanshu.sway.ui.components.swayItem
@@ -31,13 +33,11 @@ import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,7 +60,6 @@ import dev.vanshu.sway.ui.m3e.petalAppear
 import dev.vanshu.sway.ui.m3e.swayContainer
 import dev.vanshu.sway.ui.navigation.SwayRoutes
 import dev.vanshu.sway.ui.theme.fontPresetLabel
-import androidx.compose.foundation.shape.CircleShape
 
 @Composable
 fun TasksScreen(store: SwayStore, nav: NavHostController) {
@@ -145,7 +144,14 @@ internal fun TaskRow(
         onClick = { nav.navigate(SwayRoutes.task(task.id)) },
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            SwayCheck(checked = task.completed, onCheckedChange = { store.toggleTask(task.id) })
+            val context = LocalContext.current
+            Checkbox(
+                checked = task.completed,
+                onCheckedChange = {
+                    if (!task.completed) SwayHapticEngine.selectionChanged(context)
+                    store.toggleTask(task.id)
+                },
+            )
             Column(Modifier.weight(1f).graphicsLayer { alpha = textAlpha }) {
                 Text(
                     text = task.title,
