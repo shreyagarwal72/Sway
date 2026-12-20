@@ -6,11 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,7 +17,6 @@ import androidx.lifecycle.AndroidViewModel
 import dev.vanshu.sway.ui.components.SwayUndoHost
 import dev.vanshu.sway.ui.profile.ProfileEventBanner
 import dev.vanshu.sway.data.SwayStore
-import dev.vanshu.sway.ui.m3e.PetalHeaderState
 import dev.vanshu.sway.ui.navigation.SwayApp
 import dev.vanshu.sway.ui.screens.AddHabitDialog
 import dev.vanshu.sway.ui.screens.AddNoteDialog
@@ -63,13 +59,10 @@ private fun SwayRoot(store: SwayStore) {
     SwayTheme(
         dynamicColor = s.dynamicColor,
         solidIcons = s.solidIcons,
-        expressiveHeader = s.expressiveHeader,
         bloomEnabled = s.bloomEnabled,
         amoled = s.amoled,
         fontPresetIndex = s.fontPresetIndex,
     ) {
-        SideEffect { PetalHeaderState.enabled = s.expressiveHeader }
-
         Box(Modifier.fillMaxSize()) {
             SwayApp(
                 store = store,

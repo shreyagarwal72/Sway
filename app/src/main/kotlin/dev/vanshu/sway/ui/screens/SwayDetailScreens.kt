@@ -313,7 +313,6 @@ fun AppearanceScreen(store: SwayStore, onBack: () -> Unit) {
             SwaySectionLabel("Surfaces")
             SwayContainmentCard(Modifier.petalAppear(), contentPadding = PaddingValues(0.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 SwitchRow("Solid M3E icons", s.solidIcons, { v -> store.updateSettings { it.copy(solidIcons = v) } })
-                SwitchRow("Expressive header", s.expressiveHeader, { v -> store.updateSettings { it.copy(expressiveHeader = v) } })
                 SwitchRow("Bloom surfaces (Pro)", s.bloomEnabled, { v -> store.updateSettings { it.copy(bloomEnabled = v) } })
             }
             SwaySectionLabel("Color")

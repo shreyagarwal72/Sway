@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.sp
 import dev.vanshu.sway.R
 
 val LocalSolidIcons = compositionLocalOf { true }
-val LocalExpressiveHeader = compositionLocalOf { true }
 val LocalBloomEnabled = compositionLocalOf { false }
 val LocalAmoledEnabled = compositionLocalOf { false }
 
@@ -83,7 +82,6 @@ fun SwayTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     solidIcons: Boolean = true,
-    expressiveHeader: Boolean = true,
     bloomEnabled: Boolean = false,
     amoled: Boolean = false,
     fontPresetIndex: Int = 0,
@@ -107,7 +105,6 @@ fun SwayTheme(
 
     CompositionLocalProvider(
         LocalSolidIcons provides solidIcons,
-        LocalExpressiveHeader provides expressiveHeader,
         LocalBloomEnabled provides bloomEnabled,
         LocalAmoledEnabled provides useAmoled,
     ) {
