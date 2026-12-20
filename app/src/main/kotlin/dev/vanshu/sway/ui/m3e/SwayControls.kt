@@ -89,7 +89,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-// Material 3 Expressive Switch modeled after Petal's PetalSwitch & IconSwitch.
+// Material 3 Expressive Switch modeled after Petal's PetalSwitch.
 @Composable
 fun PetalSwitch(
     checked: Boolean,
@@ -149,23 +149,6 @@ fun PetalSwitch(
             interactionSource = interactionSource,
         )
     }
-}
-
-@Composable
-fun IconSwitch(
-    checked: Boolean,
-    icon: ImageVector = SwayIcons.Check,
-    onCheckedChange: ((Boolean) -> Unit)?,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    PetalSwitch(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        modifier = modifier,
-        thumbIcon = icon,
-        enabled = enabled,
-    )
 }
 
 /**
@@ -543,101 +526,6 @@ fun ExpressiveButtonGroup(
     }
 }
 
-data class PetalConnectedButtonItem(
-    val label: String,
-    val icon: ImageVector? = null,
-    val selected: Boolean = false,
-)
-
-@Composable
-fun PetalConnectedButtonGroup(
-    items: List<PetalConnectedButtonItem>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    var pressedIndex by remember { mutableStateOf<Int?>(null) }
-    var clickedIndex by remember { mutableStateOf<Int?>(null) }
-
-    LaunchedEffect(clickedIndex) {
-        if (clickedIndex != null) {
-            delay(240L)
-            clickedIndex = null
-        }
-    }
-    val currentActiveIndex = pressedIndex ?: clickedIndex
-
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        items.forEachIndexed { index, item ->
-            val selected = item.selected || (selectedIndex >= 0 && index == selectedIndex)
-            val shape = expressiveButtonShape(index, items.size)
-            val interactionSource = remember { MutableInteractionSource() }
-            val isPressed by interactionSource.collectIsPressedAsState()
-
-            LaunchedEffect(isPressed) {
-                if (isPressed) pressedIndex = index else if (pressedIndex == index) pressedIndex = null
-            }
-
-            val animatedWeight by animateFloatAsState(
-                targetValue = when (currentActiveIndex) {
-                    null -> 1f
-                    index -> 1.15f
-                    else -> 0.88f
-                },
-                animationSpec = PetalSpring.quick(),
-                label = "connectedButtonWeight",
-            )
-
-            Surface(
-                onClick = {
-                    clickedIndex = index
-                    if (!selected) SwayHapticEngine.selectionChanged(context)
-                    onSelect(index)
-                },
-                modifier = Modifier
-                    .then(
-                        if (selected && items.size > 1) Modifier.animateContentSize(PetalSpring.quick())
-                        else Modifier.weight(animatedWeight)
-                    )
-                    .defaultMinSize(minHeight = 48.dp),
-                shape = shape,
-                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                border = null,
-                interactionSource = interactionSource,
-            ) {
-                val compact = items.size >= 3
-                Row(
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 48.dp)
-                        .padding(horizontal = if (compact) 4.dp else 8.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    item.icon?.let {
-                        Icon(it, null, Modifier.size(if (compact) 16.dp else 18.dp))
-                        Spacer(Modifier.width(if (compact) 4.dp else 6.dp))
-                    }
-                    Text(
-                        text = item.label,
-                        style = (if (compact) PetalText.tabLabel else PetalText.chip).copy(
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                        ),
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = if (selected && items.size > 1) TextOverflow.Clip else TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
-}
-
 // Official M3E button shape morph: pill at rest, squarer while pressed (animated by the button itself
 // with the theme's fast spatial spec).
 @Composable
@@ -715,93 +603,4 @@ fun PetalTonalButton(
         interactionSource = source,
         content = content,
     )
-}
-
-@Composable
-fun PetalOutlinedButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    colors: ButtonColors = ButtonDefaults.outlinedButtonColors(),
-    border: BorderStroke? = ButtonDefaults.outlinedButtonBorder(enabled),
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
-    content: @Composable RowScope.() -> Unit,
-) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        animationSpec = PetalSpring.quick(),
-        label = "petalOutlinedButtonScale",
-    )
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier.scale(scale).defaultMinSize(minHeight = 44.dp),
-        enabled = enabled,
-        shapes = petalButtonShapes(),
-        colors = colors,
-        border = border,
-        contentPadding = contentPadding,
-        interactionSource = source,
-        content = content,
-    )
-}
-
-// Material 3 Expressive SplitButton: connected primary action + trailing menu/sheet trigger.
-@Composable
-fun PetalSplitButton(
-    primaryLabel: String,
-    primaryIcon: ImageVector,
-    onPrimaryClick: () -> Unit,
-    onSecondaryClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Button(
-            onClick = onPrimaryClick,
-            enabled = enabled,
-            shape = expressiveButtonShape(0, 2),
-            modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp),
-        ) {
-            Icon(primaryIcon, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(primaryLabel, style = PetalText.button)
-        }
-        Button(
-            onClick = onSecondaryClick,
-            enabled = enabled,
-            shape = expressiveButtonShape(1, 2),
-            contentPadding = PaddingValues(horizontal = 14.dp),
-            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
-        ) {
-            Icon(SwayIcons.KeyboardArrowDown, contentDescription = "More actions", modifier = Modifier.size(20.dp))
-        }
-    }
-}
-
-// Material 3 Expressive Floating Toolbar pill container.
-@Composable
-fun PetalFloatingToolbar(
-    modifier: Modifier = Modifier,
-    content: @Composable RowScope.() -> Unit,
-) {
-    Surface(
-        modifier = modifier,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 4.dp,
-        shadowElevation = 6.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            content = content,
-        )
-    }
 }
