@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -14,11 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.vanshu.sway.ui.m3e.petalBounceClickable
 import dev.vanshu.sway.ui.theme.LocalBloomEnabled
 import dev.vanshu.sway.ui.theme.LocalSolidIcons
 import dev.vanshu.sway.ui.theme.SmoothRoundedShape
@@ -66,8 +67,9 @@ fun SwayIconBadge(
 }
 
 /**
- * Grouped "containment" card. Neighbouring cards share tight inner corners (isFirst / isLast pick the
- * outer ones). Pass [onClick] to make the whole card a tappable surface with the Spectra press bounce.
+ * Grouped container built on the official M3 [Card]. Neighbouring cards share tight inner corners
+ * (isFirst / isLast pick the outer ones), using the theme's extraLarge / extraSmall shape tokens.
+ * Pass [onClick] to make the whole card a tappable [Card] with the standard ripple and press morph.
  */
 @Composable
 fun SwayContainmentCard(
@@ -75,29 +77,31 @@ fun SwayContainmentCard(
     isFirst: Boolean = true,
     isLast: Boolean = true,
     onClick: (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(8.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val bloom = LocalBloomEnabled.current
-    val top = if (isFirst) 26.dp else 6.dp
-    val bottom = if (isLast) 26.dp else 6.dp
+    val outer = MaterialTheme.shapes.extraLarge
+    val inner = MaterialTheme.shapes.extraSmall
+    val shape = outer.copy(
+        topStart = if (isFirst) outer.topStart else inner.topStart,
+        topEnd = if (isFirst) outer.topEnd else inner.topEnd,
+        bottomStart = if (isLast) outer.bottomStart else inner.bottomStart,
+        bottomEnd = if (isLast) outer.bottomEnd else inner.bottomEnd,
+    )
     val base = MaterialTheme.colorScheme.surfaceContainerHigh
-    val color = if (bloom) base.copy(alpha = 0.86f) else base
-    val shape = SmoothRoundedShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
-    val clickModifier = if (onClick != null) {
-        Modifier.petalBounceClickable(onClick = onClick).clip(shape)
-    } else {
-        Modifier
-    }
-
-    Surface(
-        modifier = modifier.fillMaxWidth().then(clickModifier),
-        shape = shape,
-        color = color,
-    ) {
+    val colors = CardDefaults.cardColors(containerColor = if (bloom) base.copy(alpha = 0.86f) else base)
+    val body: @Composable ColumnScope.() -> Unit = {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(contentPadding),
+            verticalArrangement = verticalArrangement,
             content = content,
         )
+    }
+    if (onClick != null) {
+        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = shape, colors = colors, content = body)
+    } else {
+        Card(modifier = modifier.fillMaxWidth(), shape = shape, colors = colors, content = body)
     }
 }

@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,7 +32,6 @@ import dev.vanshu.sway.ui.m3e.ExpressiveButtonGroup
 import dev.vanshu.sway.ui.m3e.ExpressiveSegmentItem
 import dev.vanshu.sway.ui.m3e.PetalButton
 import dev.vanshu.sway.ui.m3e.PetalSwitch
-import dev.vanshu.sway.ui.m3e.PetalText
 import dev.vanshu.sway.ui.m3e.PetalTonalButton
 import dev.vanshu.sway.ui.theme.SmoothRoundedShape
 
@@ -68,7 +69,7 @@ internal fun ProBadge(label: String) {
     }
 }
 
-/** Title (+ optional subtitle) on the left, Spectra toggle on the right. */
+/** Title (+ optional subtitle) with an official [Switch] trailing, as a [ListItem]. */
 @Composable
 internal fun SwitchRow(
     title: String,
@@ -76,17 +77,14 @@ internal fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     subtitle: String? = null,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(title, style = PetalText.rowTitle)
-            if (!subtitle.isNullOrBlank()) Text(subtitle, style = PetalText.rowSubtitle)
-        }
-        PetalSwitch(checked = checked, onCheckedChange = onCheckedChange)
-    }
+    ListItem(
+        headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium) },
+        supportingContent = if (!subtitle.isNullOrBlank()) {
+            { Text(subtitle, style = MaterialTheme.typography.bodyMedium) }
+        } else null,
+        trailingContent = { PetalSwitch(checked = checked, onCheckedChange = onCheckedChange) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
 }
 
 @Composable

@@ -89,7 +89,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-// Material 3 Expressive Switch modeled after Petal's PetalSwitch.
+// Official M3 Switch with an icon in the thumb (M3E), plus the app's haptic and sound feedback.
 @Composable
 fun PetalSwitch(
     checked: Boolean,
@@ -97,58 +97,36 @@ fun PetalSwitch(
     modifier: Modifier = Modifier,
     thumbIcon: ImageVector? = SwayIcons.Check,
     enabled: Boolean = true,
-    colors: SwitchColors? = null,
+    colors: SwitchColors = SwitchDefaults.colors(),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val context = LocalContext.current
     val focus = LocalFocusManager.current
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.94f else 1f,
-        animationSpec = PetalSpring.quick(),
-        label = "switchScale",
-    )
-
-    val switchColors = colors ?: SwitchDefaults.colors(
-        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-        checkedTrackColor = MaterialTheme.colorScheme.primary,
-        checkedIconColor = MaterialTheme.colorScheme.primary,
-        uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        uncheckedBorderColor = MaterialTheme.colorScheme.outline,
-        uncheckedIconColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-    )
-
     val thumbContent: (@Composable () -> Unit)? = thumbIcon?.let { icon ->
         {
-            AnimatedContent(checked to icon, label = "switchThumbIcon") { (isOn, ic) ->
-                Icon(
-                    imageVector = if (isOn) ic else SwayIcons.Close,
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                )
-            }
+            Icon(
+                imageVector = if (checked) icon else SwayIcons.Close,
+                contentDescription = null,
+                modifier = Modifier.size(SwitchDefaults.IconSize),
+            )
         }
     }
-
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange?.let { cb ->
-                { next ->
-                    cb(next)
-                    SwayHapticEngine.selectionChanged(context, sound = null)
-                    SwaySounds.play(if (next) Sfx.TOGGLE_ON else Sfx.TOGGLE_OFF)
-                    focus.clearFocus()
-                }
-            },
-            modifier = modifier.scale(scale),
-            thumbContent = thumbContent,
-            enabled = enabled,
-            colors = switchColors,
-            interactionSource = interactionSource,
-        )
-    }
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange?.let { cb ->
+            { next ->
+                cb(next)
+                SwayHapticEngine.selectionChanged(context, sound = null)
+                SwaySounds.play(if (next) Sfx.TOGGLE_ON else Sfx.TOGGLE_OFF)
+                focus.clearFocus()
+            }
+        },
+        modifier = modifier,
+        thumbContent = thumbContent,
+        enabled = enabled,
+        colors = colors,
+        interactionSource = interactionSource,
+    )
 }
 
 /**

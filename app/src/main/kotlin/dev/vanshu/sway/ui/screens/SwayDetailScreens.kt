@@ -146,7 +146,7 @@ fun TaskDetailScreen(store: SwayStore, id: Long, onBack: () -> Unit) {
                     },
                 )
             }
-            SwayContainmentCard(Modifier.petalAppear()) {
+            SwayContainmentCard(Modifier.petalAppear(), contentPadding = PaddingValues(0.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 SwitchRow(
                     title = "Completed",
                     checked = task.completed,
@@ -207,7 +207,7 @@ fun NoteDetailScreen(store: SwayStore, id: Long, onBack: () -> Unit) {
                     store.updateNote(id, title, v)
                 }, "Body", singleLine = false, minLines = 8)
             }
-            SwayContainmentCard(Modifier.petalAppear()) {
+            SwayContainmentCard(Modifier.petalAppear(), contentPadding = PaddingValues(0.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 SwitchRow(
                     title = "Pinned",
                     subtitle = "Pinned notes stay at the top of the list.",
@@ -272,13 +272,13 @@ fun HabitDetailScreen(store: SwayStore, id: Long, onBack: () -> Unit) {
                     )
                 }
             } else {
-                SwayContainmentCard(Modifier.petalAppear()) {
+                SwayContainmentCard(Modifier.petalAppear(), contentPadding = PaddingValues(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                     SwitchRow(
                         title = "Done today",
                         checked = habit.isDone,
                         onCheckedChange = { store.updateHabitProgress(id, if (it) habit.target else 0) },
                     )
-                    PetalLinearProgress(progress = { habit.fraction }, modifier = Modifier.fillMaxWidth())
+                    PetalLinearProgress(progress = { habit.fraction }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
                 }
             }
             PetalTonalButton(
@@ -311,13 +311,13 @@ fun AppearanceScreen(store: SwayStore, onBack: () -> Unit) {
                 )
             }
             SwaySectionLabel("Surfaces")
-            SwayContainmentCard(Modifier.petalAppear()) {
+            SwayContainmentCard(Modifier.petalAppear(), contentPadding = PaddingValues(0.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 SwitchRow("Solid M3E icons", s.solidIcons, { v -> store.updateSettings { it.copy(solidIcons = v) } })
                 SwitchRow("Expressive header", s.expressiveHeader, { v -> store.updateSettings { it.copy(expressiveHeader = v) } })
                 SwitchRow("Bloom surfaces (Pro)", s.bloomEnabled, { v -> store.updateSettings { it.copy(bloomEnabled = v) } })
             }
             SwaySectionLabel("Color")
-            SwayContainmentCard(Modifier.petalAppear()) {
+            SwayContainmentCard(Modifier.petalAppear(), contentPadding = PaddingValues(0.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 SwitchRow("Dynamic Material You", s.dynamicColor, { v -> store.updateSettings { it.copy(dynamicColor = v) } })
                 SwitchRow(
                     title = "AMOLED black",
