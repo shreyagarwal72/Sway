@@ -31,7 +31,6 @@ val LocalSolidIcons = compositionLocalOf { true }
 val LocalExpressiveHeader = compositionLocalOf { true }
 val LocalBloomEnabled = compositionLocalOf { false }
 val LocalAmoledEnabled = compositionLocalOf { false }
-val LocalLegacySliderUi = compositionLocalOf { false }
 
 private val PresetLabels = listOf("Expressive", "Neo", "Impact", "Airy")
 
