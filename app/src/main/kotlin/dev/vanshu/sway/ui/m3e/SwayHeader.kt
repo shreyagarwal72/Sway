@@ -242,7 +242,6 @@ fun HeaderActionIcon(
     icon: ImageVector,
     contentDescription: String?,
     onClick: () -> Unit,
-    preset: ExpressiveButtonPreset? = null,
     emphasized: Boolean = false,
 ) {
     ExpressiveIconButton(
@@ -252,7 +251,6 @@ fun HeaderActionIcon(
         size = 44.dp,
         containerColor = if (emphasized) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer,
         contentColor = if (emphasized) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onPrimaryContainer,
-        preset = preset,
     )
 }
 

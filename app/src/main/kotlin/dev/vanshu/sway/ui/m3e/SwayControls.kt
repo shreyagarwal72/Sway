@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.vanshu.sway.ui.m3e
 
 import dev.vanshu.sway.ui.theme.*
@@ -433,14 +435,6 @@ fun ExpressiveButtonGroup(
     }
 }
 
-// Official M3E button shape morph: pill at rest, squarer while pressed (animated by the button itself
-// with the theme's fast spatial spec).
-@Composable
-fun petalButtonShapes(): ButtonShapes = ButtonDefaults.shapes(
-    shape = ExpressiveButtonShape,
-    pressedShape = RoundedCornerShape(14.dp),
-)
-
 // Wavy progress (official M3E). Pass progress for determinate, omit for indeterminate.
 @Composable
 fun PetalLinearProgress(
@@ -464,25 +458,15 @@ fun PetalButton(
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
-) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        animationSpec = PetalSpring.quick(),
-        label = "petalButtonScale",
-    )
-    Button(
-        onClick = onClick,
-        modifier = modifier.scale(scale).defaultMinSize(minHeight = 44.dp),
-        enabled = enabled,
-        shapes = petalButtonShapes(),
-        colors = colors,
-        contentPadding = contentPadding,
-        interactionSource = source,
-        content = content,
-    )
-}
+) = Button(
+    onClick = onClick,
+    modifier = modifier,
+    enabled = enabled,
+    shapes = ButtonDefaults.shapes(),
+    colors = colors,
+    contentPadding = contentPadding,
+    content = content,
+)
 
 @Composable
 fun PetalTonalButton(
@@ -492,22 +476,12 @@ fun PetalTonalButton(
     colors: ButtonColors = ButtonDefaults.filledTonalButtonColors(),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
-) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        animationSpec = PetalSpring.quick(),
-        label = "petalTonalButtonScale",
-    )
-    FilledTonalButton(
-        onClick = onClick,
-        modifier = modifier.scale(scale).defaultMinSize(minHeight = 44.dp),
-        enabled = enabled,
-        shapes = petalButtonShapes(),
-        colors = colors,
-        contentPadding = contentPadding,
-        interactionSource = source,
-        content = content,
-    )
-}
+) = FilledTonalButton(
+    onClick = onClick,
+    modifier = modifier,
+    enabled = enabled,
+    shapes = ButtonDefaults.shapes(),
+    colors = colors,
+    contentPadding = contentPadding,
+    content = content,
+)
