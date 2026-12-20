@@ -7,7 +7,9 @@ import android.graphics.RectF
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -153,7 +155,6 @@ private val PetalBadgeMixedPool by lazy {
     )
 }
 
-val ExpressiveButtonShape: Shape = RoundedCornerShape(50)
 
 fun expressiveIconShape(preset: ExpressiveButtonPreset = PetalShapeState.preset): Shape = when (preset) {
     ExpressiveButtonPreset.PILL, ExpressiveButtonPreset.CIRCLE -> RoundedCornerShape(50)
@@ -187,6 +188,7 @@ fun SmoothRoundedShape(
     bottomStart = bottomStart,
 )
 
+// Official M3E FilledIconButton: shape morphs on press via IconButtonDefaults.shapes().
 @Composable
 fun ExpressiveIconButton(
     icon: ImageVector,
@@ -197,30 +199,14 @@ fun ExpressiveIconButton(
     iconSize: Dp = 22.dp,
     containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
     contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
-    preset: ExpressiveButtonPreset? = null,
 ) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.90f else 1f,
-        animationSpec = SwaySpring.quick(),
-        label = "expressiveIconScale",
-    )
-    val shape = expressiveIconShape(preset ?: PetalShapeState.preset)
-    Surface(
+    FilledIconButton(
         onClick = onClick,
-        modifier = modifier
-            .size(size)
-            .scale(scale)
-            .clip(shape),
-        shape = shape,
-        color = containerColor,
-        contentColor = contentColor,
-        interactionSource = source,
+        modifier = modifier.size(size),
+        shapes = IconButtonDefaults.shapes(),
+        colors = IconButtonDefaults.filledIconButtonColors(containerColor = containerColor, contentColor = contentColor),
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(iconSize))
-        }
+        Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(iconSize))
     }
 }
 
