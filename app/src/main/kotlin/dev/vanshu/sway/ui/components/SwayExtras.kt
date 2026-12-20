@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import dev.vanshu.sway.data.SwayStore
 import dev.vanshu.sway.data.XpRewards
-import dev.vanshu.sway.ui.m3e.PetalSpring
 import dev.vanshu.sway.ui.m3e.SwayNavBarInset
 
 /** Friendly empty list state: icon, one line of what this is, one line of what to do. */
@@ -132,12 +131,12 @@ fun SwayStreakGauge(streakDays: Int, modifier: Modifier = Modifier) {
             val on = i < filled
             val color by animateColorAsState(
                 targetValue = if (on) lerp(scheme.primary, scheme.tertiary, i / (segments - 1f)) else scheme.surfaceContainerHighest,
-                animationSpec = PetalSpring.defaultEffects(),
+                animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                 label = "streakColor$i",
             )
             val barHeight by animateDpAsState(
                 targetValue = if (on) 12.dp else 6.dp,
-                animationSpec = PetalSpring.fastSpatial(),
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                 label = "streakHeight$i",
             )
             Box(
@@ -152,8 +151,9 @@ fun SwayStreakGauge(streakDays: Int, modifier: Modifier = Modifier) {
 }
 
 /** Lazy list item animation: rows slide to their new place and fade in or out using the Sway motion tokens. */
+@Composable
 fun LazyItemScope.swayItem(): Modifier = Modifier.animateItem(
-    fadeInSpec = PetalSpring.defaultEffects(),
-    placementSpec = PetalSpring.defaultSpatial(),
-    fadeOutSpec = PetalSpring.fastEffects(),
+    fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+    placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+    fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
 )

@@ -12,14 +12,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -27,14 +24,8 @@ import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.scale
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.toPath
 
@@ -228,11 +219,3 @@ fun petalGroupShape(position: PetalGroupPosition): CornerBasedShape = when (posi
 
 @Composable
 fun rememberPetalGroupShape(position: PetalGroupPosition): CornerBasedShape = petalGroupShape(position)
-
-internal object SwaySpring {
-    fun <T> quick(): androidx.compose.animation.core.SpringSpec<T> =
-        androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)
-    val Snappy = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.72f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)
-    val Bouncy = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.58f, stiffness = androidx.compose.animation.core.Spring.StiffnessLow)
-    val Smooth = androidx.compose.animation.core.spring<Float>(dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)
-}

@@ -5,18 +5,16 @@
 
 package dev.vanshu.sway.ui.m3e
 
+import androidx.compose.material3.MaterialTheme
 import dev.vanshu.sway.ui.theme.*
 
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
@@ -71,6 +69,7 @@ fun Modifier.swayContainer(key: String, isPage: Boolean): Modifier {
     val shared = LocalSwaySharedScope.current ?: return this
     val animated = LocalSwayAnimatedScope.current ?: return this
     val reduce = rememberReduceMotion()
+    val motion = MaterialTheme.motionScheme
     val density = LocalDensity.current
     val screenWidthPx = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
     val clip = SwayContainerClip(screenWidthPx, with(density) { TileCornerDp.dp.toPx() })
@@ -80,18 +79,15 @@ fun Modifier.swayContainer(key: String, isPage: Boolean): Modifier {
             animatedVisibilityScope = animated,
             // Cross-fade through the whole morph (like Orion Store): on close the page stays visible while it
             // shrinks and the tile fades in underneath, instead of the page vanishing first.
-            enter = fadeIn(tween(if (isPage) 200 else 220, delayMillis = if (isPage) 60 else 40)),
-            exit = fadeOut(tween(if (isPage) 220 else 160, delayMillis = if (isPage) 60 else 0)),
+            enter = fadeIn(motion.defaultEffectsSpec()),
+            exit = fadeOut(motion.fastEffectsSpec()),
             boundsTransform = { initial, target ->
                 val shrinking = target.width * target.height < initial.width * initial.height
                 when {
                     reduce || PetalSpring.reduceMotion || SwayPredictiveJunction.gestureDismissed -> snap()
                     // Closing: follow a small arc back into the tile (Zenith's quick-action return path).
                     shrinking -> swayArcBounds(initial, target, PetalSpring.scaledMillis(420))
-                    else -> spring(
-                        dampingRatio = 0.9f,
-                        stiffness = PetalSpring.scaledStiffness(Spring.StiffnessMediumLow),
-                    )
+                    else -> motion.defaultSpatialSpec<Rect>()
                 }
             },
             // Measure once and scale (both sides). Remeasuring the page at tile width re-wrapped its title
@@ -142,17 +138,18 @@ fun Modifier.swayHeaderShared(): Modifier {
     val shared = LocalSwaySharedScope.current ?: return this
     val animated = LocalSwayAnimatedScope.current ?: return this
     val reduce = rememberReduceMotion()
+    val motion = MaterialTheme.motionScheme
     return with(shared) {
         this@swayHeaderShared.sharedBounds(
             sharedContentState = rememberSharedContentState(key = "sway_header"),
             animatedVisibilityScope = animated,
-            enter = fadeIn(PetalSpring.defaultEffects()),
-            exit = fadeOut(PetalSpring.fastEffects()),
+            enter = fadeIn(motion.defaultEffectsSpec()),
+            exit = fadeOut(motion.fastEffectsSpec()),
             boundsTransform = { _, _ ->
                 if (reduce || PetalSpring.reduceMotion || SwayPredictiveJunction.gestureDismissed) {
                     snap()
                 } else {
-                    PetalSpring.defaultSpatial()
+                    motion.defaultSpatialSpec<Rect>()
                 }
             },
             resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,

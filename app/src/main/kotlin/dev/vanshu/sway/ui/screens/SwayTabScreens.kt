@@ -17,7 +17,6 @@ import dev.vanshu.sway.data.SwayTask
 import dev.vanshu.sway.ui.components.SwayEmptyState
 import dev.vanshu.sway.ui.components.SwayStreakGauge
 import dev.vanshu.sway.ui.components.swayItem
-import dev.vanshu.sway.ui.m3e.PetalSpring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
@@ -134,7 +133,7 @@ internal fun TaskRow(
     val scheme = MaterialTheme.colorScheme
     val textAlpha by animateFloatAsState(
         targetValue = if (task.completed) 0.55f else 1f,
-        animationSpec = PetalSpring.defaultEffects(),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "taskTextAlpha",
     )
     SwayContainmentCard(

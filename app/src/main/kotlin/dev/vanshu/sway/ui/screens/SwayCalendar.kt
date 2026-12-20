@@ -55,7 +55,6 @@ import dev.vanshu.sway.ui.components.swayItem
 import dev.vanshu.sway.ui.m3e.ExpressiveButtonGroup
 import dev.vanshu.sway.ui.m3e.ExpressiveSegmentItem
 import dev.vanshu.sway.ui.m3e.PetalLinearProgress
-import dev.vanshu.sway.ui.m3e.PetalSpring
 import dev.vanshu.sway.ui.m3e.petalAppear
 import dev.vanshu.sway.ui.m3e.petalBounceClickable
 import dev.vanshu.sway.ui.theme.SmoothRoundedShape
@@ -111,7 +110,7 @@ fun CalendarScreen(store: SwayStore, nav: NavHostController) {
                 )
             }
             item(key = "calendar") {
-                SwayContainmentCard(Modifier.petalAppear().animateContentSize(PetalSpring.defaultSpatial())) {
+                SwayContainmentCard(Modifier.petalAppear().animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = selected.format(titleFormat),
@@ -125,9 +124,10 @@ fun CalendarScreen(store: SwayStore, nav: NavHostController) {
                             selectedIso = (if (monthMode) selected.plusMonths(1) else selected.plusWeeks(1)).toString()
                         }) { Icon(Icons.Rounded.ChevronRight, contentDescription = "Next") }
                     }
+                    val motion = MaterialTheme.motionScheme
                     AnimatedContent(
                         targetState = monthMode,
-                        transitionSpec = { fadeIn(PetalSpring.defaultEffects()) togetherWith fadeOut(PetalSpring.fastEffects()) },
+                        transitionSpec = { fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) },
                         label = "calendarMode",
                     ) { month ->
                         if (month) {
@@ -272,7 +272,7 @@ private fun DayCell(
     val shape = SmoothRoundedShape(18.dp)
     val fill by animateColorAsState(
         targetValue = if (selected) scheme.primary else Color.Transparent,
-        animationSpec = PetalSpring.defaultEffects(),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "dayFill",
     )
     val textColor by animateColorAsState(
@@ -281,12 +281,12 @@ private fun DayCell(
             isToday -> scheme.primary
             else -> scheme.onSurface
         },
-        animationSpec = PetalSpring.defaultEffects(),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "dayText",
     )
     val dotAlpha by animateFloatAsState(
         targetValue = if (hasTasks) 1f else 0f,
-        animationSpec = PetalSpring.defaultEffects(),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "dayDot",
     )
     Column(

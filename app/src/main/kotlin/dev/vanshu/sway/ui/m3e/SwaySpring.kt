@@ -14,11 +14,8 @@ import android.os.VibratorManager
 import android.provider.Settings
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -44,28 +41,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.core.snap
 
 /**
- * Sway's motion tokens, backed by the official Material 3 Expressive [MotionScheme].
- *
- *  - Spatial specs move things (position, size, scale, shape) and may overshoot a little.
- *  - Effects specs change colour / alpha and never overshoot.
- *
- * When the system animator scale is 0 every spec collapses to [snap].
+ * Compatibility shim. Composable code uses `MaterialTheme.motionScheme` directly. This object only remains
+ * because the frozen navigation files (SwayNavigation.kt, SwayPredictiveBack.kt) still read [reduceMotion],
+ * [durationScale] and [bouncy], and because SwayPredictiveBack/PetalMotion run outside composition.
  */
 object PetalSpring {
-    val EmphasizedEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
-
     @Volatile
     var reduceMotion: Boolean = false
 
-    /**
-     * User animation speed (0.5 = twice as fast, 1 = default, 2 = twice as slow), ported from Zenith's
-     * duration scale. Springs keep their damping ratio and scale stiffness by 1 / scale^2.
-     */
+    /** User animation speed (0.5 = twice as fast, 1 = default, 2 = twice as slow); scales the arc duration. */
     @Volatile
     var durationScale: Float = 1f
         set(value) { field = value.coerceIn(MIN_DURATION_SCALE, MAX_DURATION_SCALE) }
@@ -73,47 +63,20 @@ object PetalSpring {
     const val MIN_DURATION_SCALE = 0.5f
     const val MAX_DURATION_SCALE = 2f
 
-    fun scaledStiffness(base: Float): Float {
-        val s = durationScale
-        return (base / (s * s)).coerceIn(25f, 15_200f)
-    }
-
     fun scaledMillis(base: Int): Int = (base * durationScale).toInt().coerceAtLeast(16)
 
-    private val scheme: MotionScheme by lazy { MotionScheme.expressive() }
+    internal val scheme: MotionScheme by lazy { MotionScheme.expressive() }
 
-    // Official M3 Expressive tokens (same values MotionScheme.expressive() uses).
-    private inline fun <T> pick(
-        damping: Float,
-        stiffness: Float,
-        official: () -> FiniteAnimationSpec<T>,
-    ): FiniteAnimationSpec<T> = when {
-        reduceMotion -> snap()
-        durationScale == 1f -> official()
-        else -> spring(dampingRatio = damping, stiffness = scaledStiffness(stiffness))
-    }
-
-    fun <T> defaultSpatial(): FiniteAnimationSpec<T> = pick(0.8f, 380f) { scheme.defaultSpatialSpec() }
-    fun <T> fastSpatial(): FiniteAnimationSpec<T> = pick(0.6f, 800f) { scheme.fastSpatialSpec() }
-    fun <T> slowSpatial(): FiniteAnimationSpec<T> = pick(0.8f, 200f) { scheme.slowSpatialSpec() }
-    fun <T> defaultEffects(): FiniteAnimationSpec<T> = pick(1f, 1600f) { scheme.defaultEffectsSpec() }
-    fun <T> fastEffects(): FiniteAnimationSpec<T> = pick(1f, 3800f) { scheme.fastEffectsSpec() }
-    fun <T> slowEffects(): FiniteAnimationSpec<T> = pick(1f, 800f) { scheme.slowEffectsSpec() }
-
-    // Legacy names kept so existing call sites pick up the official tokens automatically.
-    fun <T> spatial(): FiniteAnimationSpec<T> = defaultSpatial()
-    fun <T> calm(): FiniteAnimationSpec<T> = defaultSpatial()
-    fun <T> quick(): FiniteAnimationSpec<T> = fastSpatial()
-    fun <T> bouncy(): FiniteAnimationSpec<T> = fastSpatial()
-    fun <T> enter(): FiniteAnimationSpec<T> = defaultSpatial()
-    fun <T> exit(): FiniteAnimationSpec<T> = fastEffects()
+    fun <T> bouncy(): FiniteAnimationSpec<T> = if (reduceMotion) snap() else scheme.fastSpatialSpec()
 }
 
 object PetalMotion {
-    fun <T> spatialFast(): FiniteAnimationSpec<T> = PetalSpring.fastSpatial()
-    fun <T> spatialDefault(): FiniteAnimationSpec<T> = PetalSpring.defaultSpatial()
-    fun <T> effectsFast(): FiniteAnimationSpec<T> = PetalSpring.fastEffects()
-    fun <T> effectsDefault(): FiniteAnimationSpec<T> = PetalSpring.defaultEffects()
+    private fun <T> spatialFast(): FiniteAnimationSpec<T> = spec { fastSpatialSpec() }
+    private fun <T> spatialDefault(): FiniteAnimationSpec<T> = spec { defaultSpatialSpec() }
+    private fun <T> effectsFast(): FiniteAnimationSpec<T> = spec { fastEffectsSpec() }
+    private fun <T> effectsDefault(): FiniteAnimationSpec<T> = spec { defaultEffectsSpec() }
+    private inline fun <T> spec(pick: MotionScheme.() -> FiniteAnimationSpec<T>): FiniteAnimationSpec<T> =
+        if (PetalSpring.reduceMotion) snap() else PetalSpring.scheme.pick()
 
     // Shared-axis style page transitions: position/scale use spatial specs, fades use effects specs.
     fun forwardEnter(): EnterTransition =
@@ -167,14 +130,15 @@ fun Modifier.petalAppear(distance: Dp = 20.dp, index: Int = 0): Modifier {
         if (!shown && index > 0) delay(index.coerceAtMost(8) * 55L)
         shown = true
     }
+    val motion = MaterialTheme.motionScheme
     val alpha by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
-        animationSpec = PetalSpring.defaultEffects(),
+        animationSpec = motion.defaultEffectsSpec(),
         label = "petalAppearAlpha",
     )
     val offset by animateFloatAsState(
         targetValue = if (shown) 0f else 1f,
-        animationSpec = PetalSpring.defaultSpatial(),
+        animationSpec = motion.defaultSpatialSpec(),
         label = "petalAppearOffset",
     )
     return graphicsLayer {
@@ -191,7 +155,7 @@ fun rememberPetalPressScale(
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) targetScale else 1f,
-        animationSpec = PetalSpring.quick(),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "petalPressScale",
     )
     return scale
