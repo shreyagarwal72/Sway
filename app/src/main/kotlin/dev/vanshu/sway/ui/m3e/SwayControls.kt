@@ -173,9 +173,9 @@ fun PetalSliderRow(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                Text(title, style = PetalText.rowTitle)
+                Text(title, style = MaterialTheme.typography.titleMediumEmphasized)
                 if (!subtitle.isNullOrBlank()) {
-                    Text(subtitle, style = PetalText.rowSubtitle)
+                    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Surface(
@@ -184,7 +184,7 @@ fun PetalSliderRow(
             ) {
                 Text(
                     text = valueLabel,
-                    style = PetalText.value,
+                    style = MaterialTheme.typography.labelLargeEmphasized,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                 )
