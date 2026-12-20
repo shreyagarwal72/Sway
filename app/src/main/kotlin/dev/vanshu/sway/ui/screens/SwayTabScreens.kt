@@ -17,6 +17,7 @@ import dev.vanshu.sway.ui.components.SwayStreakGauge
 import dev.vanshu.sway.ui.components.swayItem
 import dev.vanshu.sway.ui.m3e.PetalSpring
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -420,7 +421,7 @@ fun SettingsScreen(store: SwayStore, nav: NavHostController) {
                 }
             }
             item {
-                SwayContainmentCard(Modifier.petalAppear(), isFirst = false, isLast = false) {
+                SwayContainmentCard(Modifier.petalAppear(), isFirst = false, isLast = false, contentPadding = PaddingValues(0.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                     SwitchRow(
                         title = "Navbar labels",
                         subtitle = "Show the name of the selected tab in the bottom bar.",
