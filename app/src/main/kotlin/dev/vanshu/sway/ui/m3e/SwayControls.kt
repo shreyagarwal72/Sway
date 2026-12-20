@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -391,114 +392,42 @@ data class ExpressiveSegmentItem(
     val icon: ImageVector? = null,
 )
 
-private fun expressiveButtonShape(index: Int, count: Int): Shape = when {
-    count <= 1 -> RoundedCornerShape(50.dp)
-    index == 0 -> RoundedCornerShape(topStart = 50.dp, bottomStart = 50.dp, topEnd = 6.dp, bottomEnd = 6.dp)
-    index == count - 1 -> RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 50.dp, bottomEnd = 50.dp)
-    else -> RoundedCornerShape(6.dp)
-}
-
-// Connected segmented button group modeled after Petal's ExpressiveButtonGroup.
+// Official M3E connected button group: a Row of ToggleButtons using the connected leading / middle /
+// trailing shapes and the standard connected gap (shapes morph on press and on check).
 @Composable
 fun ExpressiveButtonGroup(
     items: List<ExpressiveSegmentItem>,
     selectedId: String,
     onItemSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
-    height: Dp = 48.dp,
 ) {
     if (items.isEmpty()) return
-    val resolvedMinHeight = height.coerceAtLeast(48.dp)
     val context = LocalContext.current
-    val hasSelection = items.any { it.id == selectedId }
-
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val count = items.size
         items.forEachIndexed { index, item ->
             val isSelected = item.id == selectedId
-            val baseShape = expressiveButtonShape(index, count)
-            val pillCorner by animateDpAsState(
-                targetValue = if (isSelected && count > 1) 50.dp else 6.dp,
-                animationSpec = PetalSpring.quick(),
-                label = "ExpressiveSegmentPill",
-            )
-            val shape: Shape = if (isSelected && count > 1) RoundedCornerShape(pillCorner) else baseShape
-            val interactionSource = remember { MutableInteractionSource() }
-            val isPressed by interactionSource.collectIsPressedAsState()
-            val isActive = isSelected || isPressed
-            val animatedWeight by animateFloatAsState(
-                targetValue = if (!hasSelection && !isPressed) 1f else if (isActive) 1.15f else 0.88f,
-                animationSpec = PetalSpring.bouncy(),
-                label = "ExpressiveSegmentWeight",
-            )
-
-            val containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceContainerHigh
-            val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-            else MaterialTheme.colorScheme.onSurface
-
             ToggleButton(
                 checked = isSelected,
                 onCheckedChange = {
                     if (!isSelected) SwayHapticEngine.selectionChanged(context)
                     onItemSelected(item.id)
                 },
-                modifier = Modifier
-                    .then(
-                        // Selected segment wraps its content so the full label always shows;
-                        // the remaining segments share the leftover width.
-                        if (isSelected && count > 1) Modifier.animateContentSize(PetalSpring.quick())
-                        else Modifier.weight(animatedWeight)
-                    )
-                    .defaultMinSize(minHeight = resolvedMinHeight)
-                    .semantics { role = Role.RadioButton },
-                shapes = ToggleButtonShapes(
-                    shape = shape,
-                    pressedShape = RoundedCornerShape(14.dp),
-                    checkedShape = RoundedCornerShape(pillCorner),
-                ),
-                colors = ToggleButtonDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
-                contentPadding = PaddingValues(horizontal = if (count >= 3) 6.dp else 10.dp, vertical = 8.dp),
-                interactionSource = interactionSource,
+                modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    items.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
             ) {
-                val compact = count >= 3
-                if (isSelected && item.icon == null) {
-                    Icon(
-                        imageVector = SwayIcons.Check,
-                        contentDescription = null,
-                        tint = contentColor,
-                        modifier = Modifier.size(if (compact) 16.dp else 18.dp),
-                    )
-                    Spacer(Modifier.width(if (compact) 4.dp else 6.dp))
+                item.icon?.let {
+                    Icon(it, contentDescription = null, modifier = Modifier.size(ToggleButtonDefaults.IconSize))
+                    Spacer(Modifier.width(ToggleButtonDefaults.IconSpacing))
                 }
-                if (item.icon != null) {
-                    Icon(
-                        imageVector = item.icon,
-                        contentDescription = null,
-                        tint = contentColor,
-                        modifier = Modifier.size(if (compact) 16.dp else 18.dp),
-                    )
-                    Spacer(Modifier.width(if (compact) 4.dp else 6.dp))
-                }
-                Text(
-                    text = item.label,
-                    style = (if (compact) PetalText.tabLabel else PetalText.chip).copy(
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                    ),
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = if (isSelected && count > 1) TextOverflow.Clip else TextOverflow.Ellipsis,
-                    color = contentColor,
-                )
+                Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
